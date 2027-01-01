@@ -87,7 +87,7 @@ class Jumper {
   // 명장면
   startGag() {
     const g = this.c.gag, p = this.p, P = p.parts; this.gag = 1; this.gagT = 0; sfx.gag();
-    const face = g.face || (g.type ? 'scream' : 'scream'); this.each(q => q.mood = face);
+    if (S.ok && S.mode !== 'vs' && !S.photo) label('찰칵', 'cam now'); setTimeout(() => act.classList.remove('now'), 1400); const face = g.face || (g.type ? 'scream' : 'scream'); this.each(q => q.mood = face);
     if (!g.type && P[g.part]) { const o = P[g.part]; o.visible = true; scene.attach(o); if (g.part === 'teeth') o.scale.multiplyScalar(1.5); if (g.part !== 'beard') o.scale.multiplyScalar(1.45); this.toss(o, .25, -1.5, 1.1); }
     if (g.type === 'spawn') for (let i = 0; i < g.n; i++) { const col = g.spawn === 'egg' ? '#fff3dc' : g.spawn === 'paper' ? '#ffffff' : g.spawn === 'talisman' ? '#ffd84d' : '#5fb56a'; const o = part(g.spawn === 'egg' ? geoEgg : g.spawn === 'paper' ? geoPaper : g.spawn === 'talisman' ? geoTal : geoBill, toon(col), 1); if (g.spawn === 'talisman') for (const e of [[.2, .12], [.02, .2], [.14, -.1]]) { const k = new T.Mesh(new T.BoxGeometry(e[0], .035, .03), toon('#d5281f')); k.position.y = e[1]; o.add(k); } if (g.spawn === 'egg') o.scale.y = 1.3; this.center(o.position); o.position.x += rng.range(-.3, .3); o.position.z = rng.range(-.2, .5); scene.add(o); const a = i / g.n * 6.283 + rng.range(-.3, .3), q = rng.range(1.2, 2.9); this.toss(o, Math.sin(a) * q, Math.cos(a) * q, rng.range(.1, 1.2)); }
     if (g.type === 'shout') { const s = textSprite(g.text); this.sprite = s; scene.add(s); }
@@ -165,7 +165,7 @@ function goTitle() {
 }
 function startDay(d) {
   S.mode = 'day'; S.day = d; S.list = DAYS[d].who.map(id => byId[id]); S.i = 0; S.lives = 3; S.stars = []; S.got = []; hideAll(); setPlace(DAYS[d].place);
-  $('mDay').textContent = `${d + 1}일차`; $('mPlace').textContent = place.P.name; $('mText').textContent = DAYS[d].memo; show('memo'); S.phase = 'idle'; S.j?.dispose(); S.j = null; clearProps(); bub.hidden = true; Music.level(.5);
+  $('mDay').textContent = `${d + 1}일차`; $('mPlace').textContent = place.P.name; $('mText').textContent = DAYS[d].memo; const top = save.cleared ? DAYS.length - 1 : save.day; $('mPrev').disabled = d === 0; $('mNext').disabled = d >= top; $('mPick').hidden = top === 0; $('mBest').textContent = save.stars[d] ? `최고 별점 ${save.stars[d].toFixed(1)}` : '첫 근무'; show('memo'); S.phase = 'idle'; S.j?.dispose(); S.j = null; clearProps(); bub.hidden = true; Music.level(.5);
 }
 function startEndless() { S.mode = 'endless'; S.i = 0; S.lives = 3; S.stars = []; S.got = []; S.last = null; S.bag = []; hideAll(); next(); }
 const SIDE = ['빨강', '파랑'], SIDE_C = ['#e2321f', '#1668c9'];
@@ -193,7 +193,7 @@ function heckle(dt) {
   $('heckle').innerHTML = '<small>뒷줄 손님</small>'; $('heckle').append(t); show('heckle'); S.heckT = 1.1; [...t].filter(isSyl).slice(0, 4).forEach((ch, i) => setTimeout(() => speak(ch, 210, 0, .6), i * 110));
 }
 function talk(dt) {
-  heckle(dt);
+  heckle(dt); S.beat = (S.beat || 0) - dt; if (S.beat <= 0) { S.beat = .95; sfx.heart(); }
   if (S.sigAt) { S.sigT += dt; if (S.sigT > S.limit) late(); else { const s = S.speaker; s.mouth = S.sigT < .15 ? s.mouth : 0; } return; }
   if (say && !say.done) { if (tickBeat(dt)) { if (say.b.sig) { S.sigAt = performance.now(); S.sigT = 0; if (S.tut) { label('지금!', 'now'); toast(''); } } else S.wait = (say.b.hold || rng.range(.4, 1.15)) / S.speed; } return; }
   S.speaker && (S.speaker.mouth = 0); S.wait -= dt; if (S.wait > 0) return;
@@ -206,7 +206,7 @@ function impact() {
   const j = S.j; show('heckle', false); S.hit = true; S.phase = 'fall'; S.t = 0; S.shake = .35; S.stop = .07; sfx.push(); navigator.vibrate?.(S.ok ? 30 : [40, 40, 90]); j.noGag = !S.ok; j.push(1); bub.hidden = true; say = null; S.fade = 1;
   S.hush = scream(j.c.voice, 2.3, j.c.robot); if (j.c.voice2) scream(j.c.voice2, 2); sfx.wind(); Music.level(.3); show('order', false);
   if (S.mode === 'vs') { show('duo', false); return; }
-  if (S.ok) { label('찰칵', 'cam'); toast(save.seen ? '' : `${j.c.gag.name} 순간을 찍으세요`); S.combo = (S.combo || 0) + 1; } else { show('act', false); S.combo = 0; }
+  if (S.ok) { label('찰칵', 'cam'); toast(save.seen ? '' : `${j.c.gag.name} 순간을 찍으세요`); S.combo = (S.combo || 0) + 1; if (S.combo >= 3) toast(`${S.combo}명 연속 성공`); } else { show('act', false); S.combo = 0; }
 }
 function shoot() {
   if (S.photo) return; const j = S.j, g = j.gag && j.gagT < .62; const N = Math.min(W, H);
@@ -280,7 +280,7 @@ act.addEventListener('pointerdown', e => { e.preventDefault(); tap(e.timeStamp);
 $('report').addEventListener('pointerdown', e => tap(e.timeStamp));
 addEventListener('keydown', e => { if (e.repeat || !(e.code === 'Space' || e.code === 'Enter')) return; if (document.activeElement?.tagName === 'BUTTON' && document.activeElement !== act && S.phase === 'idle') return; e.preventDefault(); if (S.phase === 'idle') { const b = !$('memo').hidden ? $('mGo') : !$('result').hidden ? $('sGo') : !$('title').hidden ? $('go') : null; b?.click(); } else if (S.phase === 'credits') $('cGo').click(); else tap(e.timeStamp); });
 const click = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Music.start(); sfx.tap(); document.activeElement?.blur(); f(); });
-click('go', () => startDay(save.cleared ? 0 : Math.min(save.day, DAYS.length - 1))); click('endless', startEndless); click('vs', startVs); click('mGo', next); click('sHome', goTitle); click('cGo', () => { extraHands.splice(0).forEach(h => scene.remove(h)); goTitle(); }); click('quit', goTitle);
+click('go', () => startDay(save.cleared ? 0 : Math.min(save.day, DAYS.length - 1))); click('endless', startEndless); click('vs', startVs); click('mGo', next); click('mPrev', () => startDay(S.day - 1)); click('mNext', () => startDay(S.day + 1)); click('sHome', goTitle); click('cGo', () => { extraHands.splice(0).forEach(h => scene.remove(h)); goTitle(); }); click('quit', goTitle);
 const sndUI = () => { $('snd').classList.toggle('off', save.mute); Sound.mute(save.mute); }; click('snd', () => { save.mute = !save.mute; store(); sndUI(); }); sndUI();
 document.addEventListener('visibilitychange', () => Sound.pause(document.hidden));
 

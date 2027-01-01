@@ -42,6 +42,7 @@ export const sfx = {
   stamp() { tone('sine', 150, 50, .14, .9); noise(500, 1, .07, .7); },
   good() { [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .12, .13, i * .07)); },
   bad() { [330, 311, 294, 277].forEach((f, i) => tone('sawtooth', f, f * .97, i === 3 ? .5 : .2, .16, i * .2)); },
+  heart() { tone('sine', 62, 42, .12, .3); tone('sine', 56, 40, .1, .2, .16); },
   tap() { tone('square', 660, 880, .05, .12); },
   walk() { noise(260, 2, .05, .35); },
   splash() { noise(1200, .5, .5, .5); },

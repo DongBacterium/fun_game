@@ -66,3 +66,4 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #inst{justify-self:center;color:#fff;background:var(--k);border-radius:20px;padding:8px 18px}
 @media(max-height:520px){#title h1{font-size:17vh}.sub{display:none}#bubble{font-size:26px;border-width:4px;padding:6px 16px 8px}#bubble.emo{font-size:48px}#order small{display:none}#order b{font-size:28px}}
 @media(max-height:720px) and (max-aspect-ratio:1/1){#bubble{font-size:32px}.sub{font-size:16px}#title nav .big{min-height:76px;font-size:38px}}
+#mPick{display:flex;justify-content:space-between;align-items:center;margin-top:8px}#mPick button{min-height:46px;padding:0 10px;text-decoration:underline;text-underline-offset:4px}#mPick button:disabled{opacity:.3}
