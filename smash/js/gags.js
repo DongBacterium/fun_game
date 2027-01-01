@@ -43,7 +43,7 @@ export const gags = {
     gags.toast(`<span class="st" style="background:${c}">${t}</span><span><b>${name}</b><small>스티커 ${gags.count()}/${Object.keys(STICKERS).length}</small></span>`); $('#stickN').textContent = gags.count(); gags.onSticker.forEach(f => f(id));
   },
   toast(html, ms = 2600) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = html; $('#toasts').append(e); while ($('#toasts').childElementCount > 2) $('#toasts').firstChild.remove(); setTimeout(() => e.remove(), ms); },
-  tick() { if (Math.abs(shown - total) < 1) { if (shown !== total) { shown = total; $('#won').textContent = won(shown); } return; } shown += (total - shown) * .16; if (Math.abs(total - shown) < 50) shown = total; const e = $('#won'); e.textContent = won(shown); },
+  tick() { if (Math.abs(shown - total) < 1) { if (shown !== total) { shown = total; $('#won').textContent = won(shown); } return; } shown += (total - shown) * .16; if (Math.abs(total - shown) < 50) shown = total; const e = $('#won'); e.textContent = won(shown); e.classList.toggle('long', shown >= 1e8); },
 };
 const RANK = [[0, '그냥 구경한 사람'], [2e5, '소심한 꿀밤형'], [2e6, '월요일 오전 9시형'], [1e7, '프린터랑 싸워 본 사람'], [4e7, '렉 걸린 한타의 피해자'], [1e8, '사내 IT팀의 원수'], [3e8, '걸어 다니는 자연재해'], [1e9, '보험사가 피하는 사람']];
 export const rank = n => RANK.filter(r => n >= r[0]).pop()[1];

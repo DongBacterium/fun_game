@@ -1,0 +1,29 @@
+name: smash desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['smash/desktop/**', '.github/workflows/smash-desktop.yml']
+permissions:
+  contents: write
+concurrency: { group: smash-desktop, cancel-in-progress: true }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: smash/desktop, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - run: ls -la dist
+      - name: 릴리스에 올리기
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view smash-desktop >/dev/null 2>&1 || gh release create smash-desktop --title "컴퓨터 부시기 설치 버전" --notes "진짜 바탕화면 위에서 부수는 버전. 보이는 것만 부서지고 파일은 건드리지 않습니다." || true
+          gh release upload smash-desktop dist/*.exe dist/*.dmg --clobber || gh release upload smash-desktop $(ls dist/*.exe dist/*.dmg 2>/dev/null) --clobber

@@ -4,7 +4,7 @@ import { maskDirty, inside } from './inside.js';
 const F = document.querySelector('#front'), B = document.querySelector('#back'), f = F.getContext('2d'), b = B.getContext('2d');
 export const maskC = document.createElement('canvas'); const m = maskC.getContext('2d'); let pr = 1;
 const CS = 24; let gw = 1, gh = 1, stress, hurt, holeG; // 격자: 누적 타격 / 상처 / 구멍
-export const BAND = 46; // 작업 표시줄 높이에는 구멍을 뚫지 않는다 (계속 써야 하니까)
+export let BAND = 46; export const setBand = v => { BAND = v; }; // 작업 표시줄 높이에는 구멍을 뚫지 않는다 (계속 써야 하니까)
 export const dmg = {
   holes: [], // {x,y,r}
   resize() {

@@ -1,0 +1,26 @@
+{
+  "name": "smash-desktop",
+  "productName": "컴퓨터 부시기",
+  "version": "1.0.0",
+  "description": "진짜 바탕화면 위에서 부수는 컴퓨터 부시기. 보이는 것만 부서지고 파일은 건드리지 않는다.",
+  "author": "DongBacterium",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "sync": "node sync.cjs",
+    "start": "node sync.cjs && electron .",
+    "dist": "node sync.cjs && electron-builder --publish never"
+  },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.dongbacterium.smash",
+    "artifactName": "smash-${os}-${arch}.${ext}",
+    "directories": { "output": "dist", "buildResources": "res" },
+    "files": ["main.cjs", "preload.cjs", "web/**/*"],
+    "electronLanguages": ["ko", "en-US"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }] },
+    "nsis": { "artifactName": "smash-setup.${ext}", "oneClick": true, "shortcutName": "컴퓨터 부시기" },
+    "portable": { "artifactName": "smash-portable.${ext}" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.games", "identity": null, "artifactName": "smash-mac.${ext}" }
+  }
+}

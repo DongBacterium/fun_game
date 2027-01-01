@@ -1,13 +1,13 @@
 // 해바라기 OS: 창, 아이콘, 작업 표시줄, 그리고 "떨어져도 그대로 작동하는" 물리 부품.
 import { S, rnd, pick, clamp, fx, word, glass } from './stage.js';
-import { dmg } from './damage.js';
+import { dmg, setBand } from './damage.js';
 import { sfx } from './audio.js';
 import { gags } from './gags.js';
 import { ICON } from './art.js';
 const $ = s => document.querySelector(s), E = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 const LO = $('#loose'), WI = $('#wins'), IC = $('#icons'), TB = $('#taskbar'), PI = $('#pieces'), MN = $('#menu');
-const TBH = 42, FLOOR = () => S.H - TBH + 1; // 떨어진 것들은 작업 표시줄 위에 쌓인다
-export const os = { wins: [], bodies: [], pieces: [], broken: {}, apps: {}, z: 0, drag: null, tbHp: 8, real: false, cursor: false, popKilled: 0, onEvent: () => { }, on: {} };
+let TBH = 42; const FLOOR = () => S.H - TBH + 1; // 떨어진 것들은 작업 표시줄 위에 쌓인다
+export const os = { wins: [], bodies: [], pieces: [], broken: {}, apps: {}, z: 0, drag: null, tbHp: 8, real: false, cursor: false, popKilled: 0, floor: 42, onEvent: () => { }, on: {} };
 export { E };
 
 // ---------- 떨어진 부품 ----------
@@ -53,7 +53,7 @@ export const wake = () => { for (const b of os.bodies) b.still = 0; };
 export function piece(poly, o = {}) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const w = x1 - x0, h = y1 - y0; if (w < 6 || h < 6) return;
   const el = E('div', 'piece'); el.style.cssText = `width:${w}px;height:${h}px;clip-path:polygon(${poly.map(([x, y]) => `${(x - x0).toFixed(1)}px ${(y - y0).toFixed(1)}px`).join(',')})`;
-  const wall = $('#wall').cloneNode(false); wall.removeAttribute('id'); wall.style.cssText += `;inset:auto;position:absolute;left:${-x0}px;top:${-y0}px;width:${S.W}px;height:${S.H}px;background-image:${getComputedStyle($('#wall')).backgroundImage};background-size:${os.real ? '100% 100%' : 'cover'};background-position:50% 100%`; el.append(wall);
+  const wall = $('#wall').cloneNode(false); wall.removeAttribute('id'); wall.style.cssText += `;inset:auto;position:absolute;left:${-x0}px;top:${-y0}px;width:${S.W}px;height:${S.H}px;background-image:${getComputedStyle($('#wall')).backgroundImage};background-size:${getComputedStyle($('#wall')).backgroundSize};background-position:${getComputedStyle($('#wall')).backgroundPosition}`; el.append(wall);
   if (!o.bare) for (const win of os.wins) if (!win.min && win.x < x1 && win.y < y1 && win.x + win.w > x0 && win.y + win.h > y0) { const c = win.el.cloneNode(true); c.style.transform = `translate(${win.x - x0}px,${win.y - y0}px) rotate(${win.a}rad)`; c.style.clipPath = ''; const cs = win.el.querySelectorAll('canvas'); c.querySelectorAll('canvas').forEach((k, i) => k.getContext('2d').drawImage(cs[i], 0, 0)); c.querySelectorAll('[id]').forEach(k => k.removeAttribute('id')); el.append(c); }
   const sh = E('div'); sh.style.cssText = `position:absolute;inset:0;background:linear-gradient(${rnd(360)}deg,rgba(255,255,255,.5),transparent 40%,rgba(0,20,40,.3))`; el.append(sh);
   PI.append(el); const p = { el, x: x0, y: y0, z: 0, vx: o.vx || rnd(-90, 90), vy: o.vy ?? -rnd(40, 200), vz: o.vz ?? rnd(30, 200), ax: 0, ay: 0, az: 0, wx: rnd(-2.4, 2.4), wy: rnd(-2.4, 2.4), wz: rnd(-1.6, 1.6), t: 0 }; if (o.slow) { p.vx = rnd(-20, 20); p.vy = 0; p.vz = 20; p.wx = rnd(.3, .9); p.wy *= .2; p.wz = rnd(-.4, .4); }
@@ -64,7 +64,7 @@ function stepPieces(dt) { for (const p of [...os.pieces]) { p.t += dt; p.vy += 1
 export function shatterPoly(poly, n = 5, o) { const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length, k = Math.ceil(poly.length / n); for (let i = 0; i < poly.length; i += k) { const q = [[cx, cy]]; for (let j = 0; j <= k; j++) q.push(poly[(i + j) % poly.length]); const mx = q.reduce((a, p) => a + p[0], 0) / q.length - cx, my = q.reduce((a, p) => a + p[1], 0) / q.length - cy; piece(q, { vx: mx * 5 + rnd(-40, 40), vy: my * 4 - 120, ...o }); } }
 // 화면에 구멍을 뚫는다 (배경 + 그 위치의 창)
 export function punch(x, y, r, o = {}) {
-  if (y > S.H - TBH - 6) y = S.H - TBH - 6; const poly = o.poly || dmg.poly(x, y, r); if (!o.quiet) o.whole ? piece(poly, { slow: 1 }) : shatterPoly(poly, r > 110 ? 7 : 5);
+  if (TBH && y > S.H - TBH - 6) y = S.H - TBH - 6; const poly = o.poly || dmg.poly(x, y, r); if (!o.quiet) o.whole ? piece(poly, { slow: 1 }) : shatterPoly(poly, r > 110 ? 7 : 5);
   for (const w of [...os.wins]) if (!w.min) holeWin(w, poly); if (!o.quiet && !o.whole) dmg.crack(x, y, r * 1.9, 13); const h = dmg.hole(poly);
   if (!o.quiet) { glass(x, y, Math.min(40, 10 + r / 4), 1); sfx.glass(1.3); } gags.bill('액정 구멍', 180000); gags.got('hole'); os.onEvent('hole', h); return h;
 }
@@ -118,13 +118,20 @@ function stepWins(dt) {
 }
 // ---------- 맞았을 때 ----------
 const near = (el, x, y, r) => { const q = el.getBoundingClientRect(), l = q.left - S.ox, t = q.top - S.oy, dx = Math.max(l - x, 0, x - l - q.width), dy = Math.max(t - y, 0, y - t - q.height); return q.width > 0 && dx * dx + dy * dy <= r * r ? Math.hypot(l + q.width / 2 - x, t + q.height / 2 - y) : -1; };
+// 진짜 화면 모드: 아이콘 대신 화면 자체를 한 조각 뜯어내 물건으로 만든다
+os.rip = function (x, y, size = rnd(60, 120)) {
+  if (y > S.H - 20 || dmg.isHole(x, y)) return null; const poly = dmg.poly(x, y, size / 2, 9, .2), x0 = Math.min(...poly.map(p => p[0])), y0 = Math.min(...poly.map(p => p[1])), w = Math.max(...poly.map(p => p[0])) - x0, h = Math.max(...poly.map(p => p[1])) - y0; if (w < 20 || h < 20) return null;
+  const el = E('div'), cs = getComputedStyle($('#wall')); el.style.cssText = `background-image:${cs.backgroundImage};background-size:${S.W}px ${S.H}px;background-position:${-x0}px ${-y0}px;clip-path:polygon(${poly.map(([a, b]) => `${(a - x0).toFixed(1)}px ${(b - y0).toFixed(1)}px`).join(',')})`;
+  const b = addBody(el, x0 + w / 2, y0 + h / 2, w, h, 0, { vx: rnd(-160, 160), vy: -rnd(60, 260), va: rnd(-5, 5), tag: 'icon' }); punch(x, y, 0, { poly, quiet: true }); gags.bill('화면 조각 이탈', 30000); return b;
+};
 os.hit = function (x, y, { r = 26, pow = 1, knock = 1, all = false, chance = 1, burn = 0 } = {}) {
+  if (os.real && !burn && Math.random() < (all ? (knock > 2 ? 1 : .3) : r > 60 ? .9 : pow >= 1 ? .14 : 0)) for (let i = 0; i < (knock > 2 ? 5 : 1); i++) os.rip(x + rnd(-r, r) * .8, y + rnd(-r, r) * .8);
   const res = { icons: 0, parts: 0, win: null, bodies: 0 }, push = (el) => { const q = el.getBoundingClientRect(), dx = q.left + q.width / 2 - S.ox - x, dy = q.top + q.height / 2 - S.oy - y, d = Math.hypot(dx, dy) || 1; return [dx / d * 240 * knock + rnd(-120, 120) * knock, dy / d * 180 * knock - 240 * knock]; };
   for (const b of os.bodies) { const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy); if (d > r + b.r) continue; res.bodies++; if (knock) { b.still = 0; b.vx += (dx / (d || 1) * 260 + rnd(-90, 90)) * knock; b.vy -= rnd(180, 420) * knock; b.va += rnd(-9, 9) * knock; } if (burn) char(b.el, burn); }
   const ws = os.wins.filter(w => !w.min && inWin(w, x, y, all ? r : 0)).sort((a, b) => b.z - a.z), hitW = all ? ws : ws.slice(0, 1); res.win = hitW[0];
   for (const w of hitW) { const rr = all ? r : r * 1.1; for (const el of w.el.querySelectorAll('.brk')) { if (near(el, x, y, rr) < 0) continue; if (burn) { char(el, burn); if ((el._burn || 0) > .85 && Math.random() < .2) detach(el); } else if (Math.random() < chance) { const v = push(el); if (detach(el, ...v)) { res.parts++; gags.bill('버튼 분실', 12000); } } } if (burn) char(w.el, burn * .5, w); hurtWin(w, pow * 9); }
   if (!ws.length || all) for (const el of IC.querySelectorAll('.ico')) { if (near(el, x, y, r) < 0) continue; if (burn) { char(el, burn); if ((el._burn || 0) > .7 && Math.random() < .2) { detach(el); res.icons++; } } else if (Math.random() < chance + .2) { if (detach(el, ...push(el))) { res.icons++; gags.bill('아이콘 추락', 30000); } } }
-  if (y > S.H - TBH - r) { let n = 0; for (const el of [...TB.querySelectorAll('.brk')]) if (near(el, x, y, r) >= 0) { if (burn) char(el, burn); else if (Math.random() < chance) { if (detach(el, ...push(el))) { n++; gags.bill('작업 표시줄 이탈', 55000); } } } if (y > S.H - TBH && !burn) { os.tbHp -= pow * .5; TB.style.transform = os.tbHp < 5 ? `rotate(${clamp((5 - os.tbHp) * .5, 0, 2.4)}deg)` : ''; } res.parts += n; }
+  if (TBH && y > S.H - TBH - r) { let n = 0; for (const el of [...TB.querySelectorAll('.brk')]) if (near(el, x, y, r) >= 0) { if (burn) char(el, burn); else if (Math.random() < chance) { if (detach(el, ...push(el))) { n++; gags.bill('작업 표시줄 이탈', 55000); } } } if (y > S.H - TBH && !burn) { os.tbHp -= pow * .5; TB.style.transform = os.tbHp < 5 ? `rotate(${clamp((5 - os.tbHp) * .5, 0, 2.4)}deg)` : ''; } res.parts += n; }
   if (res.icons) os.onEvent('icon', res.icons); return res;
 };
 export function char(el, v, w) { el._burn = Math.min(1, (el._burn || 0) + v); const k = el._burn; (w ? w.in : el).style.filter = `brightness(${(1 - k * (w ? .5 : .72)).toFixed(2)}) sepia(${(k * .7).toFixed(2)})`; }
@@ -135,13 +142,15 @@ export function openMenu(at) {
   sfx.click(); if (!MN.hidden) { MN.hidden = true; return; } MN.hidden = false; MN.style.display = 'flex'; if (at) { const r = at.getBoundingClientRect(); MN.style.left = clamp(r.left - S.ox, 4, S.W - 240) + 'px'; MN.style.bottom = clamp(S.H - (r.top - S.oy) + 6, 46, S.H - 220) + 'px'; }
 }
 export function buildDesk(pc, openApp, power) {
-  for (const w of [...os.wins]) closeWin(w); for (const b of [...os.bodies]) dropBody(b); for (const p of os.pieces) p.el.remove(); os.pieces = []; os.broken = {}; os.tbHp = 8; TB.style.transform = ''; document.body.dataset.pc = pc.id; $('#brand').textContent = pc.brand; $('#wall').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(pc.wall)}")`;
-  IC.innerHTML = ''; const list = Object.entries(os.apps).filter(([, a]) => a.desk); const cw = 92, ch = 88, rows = Math.max(3, Math.floor((S.H - TBH - 10) / ch));
+  for (const w of [...os.wins]) closeWin(w); for (const b of [...os.bodies]) dropBody(b); for (const p of os.pieces) p.el.remove(); os.pieces = []; os.broken = {}; os.tbHp = 8; TB.style.transform = ''; document.body.dataset.pc = pc.id; $('#brand').textContent = pc.brand; os.wallSvg = pc.wall; if (!os.real) setWall(`url("data:image/svg+xml,${encodeURIComponent(pc.wall)}")`);
+  IC.innerHTML = ''; if (os.real) { TBH = os.floor = 0; setBand(0); TB.innerHTML = ''; return; } const list = Object.entries(os.apps).filter(([, a]) => a.desk); const cw = 92, ch = 88, rows = Math.max(3, Math.floor((S.H - TBH - 10) / ch));
   list.forEach(([id, a], i) => { const b = mkIcon(id, a, openApp); b.style.left = 8 + (i / rows | 0) * cw + 'px'; b.style.top = 10 + (i % rows) * ch + 'px'; IC.append(b); });
   TB.innerHTML = ''; const s = E('button', 'brk', ICON.sun + '<span>시작</span>'); s.id = 'start'; s.onclick = () => openMenu(s); tasksEl = E('div'); tasksEl.id = 'tasks'; clockEl = E('div', 'brk sunk'); clockEl.id = 'clock'; TB.append(s, tasksEl, clockEl);
   MN.hidden = true; MN.innerHTML = `<h3>${pc.os}</h3>`; for (const [id, a] of Object.entries(os.apps)) { const b = E('button', '', ICON[a.icon || id] + `<span>${a.name}</span>`); b.onclick = () => { MN.hidden = true; openApp(id); }; MN.append(b); } const b = E('button', '', ICON.power + '<span>시스템 종료</span>'); b.onclick = () => { MN.hidden = true; power(); }; MN.append(b);
 }
 export function mkIcon(id, a, openApp) { const b = E('button', 'ico', ICON[a.icon || id] + `<span>${a.name}</span>`); b._app = id; b.onclick = () => { if (b._b) { gags.got('usebroken'); } openApp(id); }; return b; }
+// 배경을 바꾼다. 내 화면 캡처나 사진도 여기로 들어온다.
+export function setWall(img, size = 'cover', pos = '50% 100%') { Object.assign($('#wall').style, { backgroundImage: img, backgroundSize: size, backgroundPosition: pos }); IC.hidden = size !== 'cover'; }
 let ct = 0; export const clock = { off: 0, rate: 1 };
 // ---------- 커서 모드 끌기 ----------
 let skipClick = false;

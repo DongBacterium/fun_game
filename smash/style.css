@@ -1,3 +1,4 @@
+@font-face{font-family:"Black Han Sans";src:url(fonts/BlackHanSans.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Galmuri;src:url(fonts/Galmuri11.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Galmuri;font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
 :root{--han:"Black Han Sans","Galmuri",sans-serif;--ui:Galmuri,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--rackw:172px;
@@ -13,7 +14,7 @@ body[data-pc=pcbang]{--chrome:#24222b;--chrome-hi:#4b4659;--chrome-lo:#0b0a0e;--
 #room{position:fixed;inset:0;display:flex;gap:14px;padding:14px;background:
   radial-gradient(circle at 20px 20px,#7c1e11 3px,transparent 3.6px) 0 0/40px 40px,#a52c1a}
 #monitor{flex:1;display:flex;flex-direction:column;background:var(--bezel);border-radius:20px;padding:16px 16px 0;box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -8px 0 var(--bezel-lo),0 12px 0 rgba(60,8,2,.45)}
-#chin{height:38px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:700;font-size:13px;color:var(--bezel-lo);position:relative}
+#chin{flex:none;height:38px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:700;font-size:13px;color:var(--bezel-lo);position:relative}
 body[data-pc=office] #chin,body[data-pc=pcbang] #chin{color:#9a98a6}
 #led{width:10px;height:10px;border-radius:50%;background:#59e04a;box-shadow:0 0 8px #59e04a;position:absolute;right:10px}
 #screen{flex:1;position:relative;overflow:hidden;border-radius:8px;background:#05120f;box-shadow:0 0 0 4px #17130d;touch-action:none;isolation:isolate}
@@ -75,6 +76,7 @@ p{margin:0}
 #bill{background:#171310;color:#ffd84a;border-radius:10px;padding:8px 12px;box-shadow:inset 0 0 0 3px #3a2d22}
 #bill small{display:block;color:#cdb99a;font-size:13px}
 #bill b{font:400 24px/1.1 var(--han);white-space:nowrap;display:block;transform-origin:0 50%}
+#bill b.long{font-size:19px}
 #tools{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:6px;background:#f3e3bd;border-radius:14px;padding:8px;box-shadow:inset 0 -6px 0 #cbb482,0 8px 0 rgba(60,8,2,.4)}
 #tools button{position:relative;border:0;background:#e6d2a2;border-radius:9px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;overflow:hidden;font-size:13px;line-height:1;padding-bottom:5px;min-height:0}
 #tools button img{flex:1 1 0;width:100%;height:0;min-height:0;object-fit:contain;transition:transform .12s;pointer-events:none}
@@ -82,7 +84,7 @@ p{margin:0}
 #tools button.on{background:#c93a25;color:#fff;box-shadow:inset 0 0 0 3px #7c1e11}
 #tools button kbd{position:absolute;left:5px;top:4px;font:13px/1 var(--ui);opacity:.55}
 #acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#acts button{min-height:40px;border:0;border-radius:9px;background:#f3e3bd;box-shadow:inset 0 -4px 0 #cbb482;cursor:pointer;font-size:13px;padding:0 2px 3px}
+#acts button{white-space:nowrap;min-height:40px;border:0;border-radius:9px;background:#f3e3bd;box-shadow:inset 0 -4px 0 #cbb482;cursor:pointer;font-size:13px;padding:0 2px 3px}
 :focus-visible{outline:3px solid #ffd84a;outline-offset:1px}
 
 /* words, speech, toasts */
@@ -178,3 +180,24 @@ body[data-pc=pcbang] .chat{background:#2b2a38!important}
 }
 @media(max-height:640px) and (min-width:761px){#tools button{font-size:0;padding:2px}#room{padding:8px}#chin{height:24px}}
 @media(prefers-reduced-motion:reduce){.drunk #wins,.drunk #icons{animation:none}}
+
+/* 내 화면 고르기 */
+.pickbox{width:min(440px,100%);background:#f3e3bd;border-radius:18px;padding:22px;box-shadow:inset 0 -8px 0 #cbb482;display:grid;gap:10px;word-break:keep-all}
+.pickbox h2{font:400 30px/1.1 var(--han);margin:0}
+.pickbox a{color:#8f2415;font-weight:700}
+
+/* 진짜 화면 위에 덮는 설치 버전 */
+body.real{background:none}
+.real #room{padding:0;background:none;pointer-events:none}
+.real #monitor{padding:0;background:none;box-shadow:none;border-radius:0}
+.real #chin,.real #taskbar,.real #bMine,.real #bReceipt ~ #bInstall{display:none!important}
+.real #screen{background:none;box-shadow:none;border-radius:0;pointer-events:auto}
+.real #desk{visibility:hidden}
+.real #rack{position:fixed;right:12px;top:12px;bottom:12px;width:172px;pointer-events:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.real #tools{max-height:820px}
+.real.cursor #screen{pointer-events:none}
+.real.cursor #rack{bottom:auto}
+.real.cursor #tools button:not(.back){display:none}
+.real.cursor #tools{flex:none;height:96px;grid-template-columns:1fr}
+.real.cursor #bStickers,.real.cursor #bSound{display:none}
+.real #boot{background:rgba(30,6,2,.35)!important}
