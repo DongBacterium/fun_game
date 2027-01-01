@@ -15,6 +15,9 @@ function bumpy(g, amp, f = 3, s = 0) { // 튀김옷처럼 울퉁불퉁하게
 }
 const lathe = (pts, seg = 40) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg);
 
+// 점 몇 개를 부드러운 곡선으로 이어서 돌린다
+const round = pts => lathe(new T.SplineCurve(pts.map(p => new T.Vector2(p[0], p[1]))).getPoints(36).map(v => [Math.max(0, v.x), v.y]), 48);
+
 // ---------- 음식 ----------
 const BUILD = {
   mandu(g) {
@@ -35,14 +38,14 @@ const BUILD = {
     g.face = [0, 1.25, 0.78];
   },
   shrimp(g) {
-    g.add(mesh(bumpy(lathe([[0, 0], [0.42, 0.08], [0.66, 0.4], [0.68, 0.9], [0.55, 1.35], [0.34, 1.65], [0, 1.72]]), 0.06, 7), std(0xf0b24a, { roughness: 0.85 })));
+    g.add(mesh(bumpy(round([[0, 0], [0.42, 0.08], [0.66, 0.4], [0.68, 0.9], [0.55, 1.35], [0.34, 1.65], [0, 1.72]]), 0.06, 7), std(0xf0b24a, { roughness: 0.85 })));
     for (let i = 0; i < 26; i++) { const a = i * 2.39, y = 0.15 + (i / 26) * 1.35, r = 0.66 - Math.abs(y - 0.7) * 0.22; const m = mesh(new T.ConeGeometry(0.09, 0.26, 5), std(0xffcf70, { roughness: 0.9 })); m.rotation.set(Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3); g.add(at(m, Math.cos(a) * r, y, Math.sin(a) * r)); }
     for (const s of [-1, 0, 1]) { const m = mesh(new T.ConeGeometry(0.26, 0.85, 12), std(0xff5b3c, { roughness: 0.35 })); m.rotation.z = Math.PI + s * 0.55; m.scale.z = 0.35; g.add(at(m, s * 0.3, 1.9, 0)); }
     g.face = [0, 1.0, 0.7];
   },
   fries(g) { const m = mesh(bumpy(new T.BoxGeometry(0.72, 2.2, 0.72, 8, 24, 8), 0.02, 5), std(0xffd24d, { roughness: 0.65 })); g.add(at(m, 0, 1.1, 0)); for (const y of [0.05, 2.16]) g.add(at(mesh(new T.BoxGeometry(0.74, 0.1, 0.74), std(0xd99a22)), 0, y, 0)); g.face = [0, 1.35, 0.38]; g.small = 0.8; },
   chicken(g) {
-    g.add(mesh(bumpy(lathe([[0, 0], [0.55, 0.06], [0.92, 0.45], [0.95, 0.85], [0.7, 1.25], [0.36, 1.55], [0.24, 1.7], [0, 1.72]]), 0.06, 6, 2), std(0xc96f22, { roughness: 0.7 })));
+    g.add(mesh(bumpy(round([[0, 0], [0.55, 0.06], [0.92, 0.45], [0.95, 0.85], [0.7, 1.25], [0.36, 1.55], [0.24, 1.7], [0, 1.72]]), 0.06, 6, 2), std(0xc96f22, { roughness: 0.7 })));
     g.add(at(mesh(new T.CylinderGeometry(0.15, 0.17, 0.6, 16), std(0xfff3df)), 0, 1.8, 0)); for (const s of [-1, 1]) g.add(at(mesh(new T.SphereGeometry(0.19, 16, 12), std(0xfff3df)), s * 0.13, 2.08, 0)); g.face = [0, 0.95, 0.92];
   },
   cookie(g) {
@@ -50,7 +53,7 @@ const BUILD = {
     for (const [x, y, r] of [[-0.65, 1.55, 0.17], [0.6, 1.7, 0.15], [0.75, 0.9, 0.18], [-0.75, 0.85, 0.14], [0.1, 0.4, 0.19], [-0.1, 1.95, 0.13], [0.45, 0.45, 0.1], [-0.45, 0.45, 0.12]]) { const c = mesh(new T.SphereGeometry(r, 12, 8), std(0x3c1c0c, { roughness: 0.3 })); c.scale.z = 0.6; g.add(at(c, x, y, 0.22)); } g.face = [0, 1.25, 0.26];
   },
   berry(g) {
-    g.add(mesh(lathe([[0, 0], [0.3, 0.1], [0.7, 0.65], [0.93, 1.2], [0.85, 1.6], [0.5, 1.85], [0, 1.9]]), std(0xf0283c, { roughness: 0.25 })));
+    g.add(mesh(round([[0, 0], [0.3, 0.1], [0.7, 0.65], [0.93, 1.2], [0.85, 1.6], [0.5, 1.85], [0, 1.9]]), std(0xf0283c, { roughness: 0.25 })));
     for (let i = 0; i < 34; i++) { const a = i * 2.39, y = 0.25 + (i / 34) * 1.45, r = y < 1.2 ? 0.25 + (y / 1.2) * 0.68 : 0.93 - (y - 1.2) * 0.35; if (Math.sin(a) > 0.6 && y > 0.9 && y < 1.6) continue; const m = mesh(new T.SphereGeometry(0.05, 6, 6), std(0xffe08a)); m.scale.y = 1.6; g.add(at(m, Math.cos(a) * r, y, Math.sin(a) * r)); }
     for (let i = 0; i < 6; i++) { const m = mesh(new T.ConeGeometry(0.2, 0.75, 8), std(0x3fae49)); m.scale.z = 0.3; const p = new T.Group(); p.rotation.y = i * Math.PI / 3; m.rotation.x = 1.25; at(m, 0, 1.92, 0.38); p.add(m); g.add(p); }
     g.add(at(mesh(new T.CylinderGeometry(0.06, 0.08, 0.3, 8), std(0x3fae49)), 0, 2.05, 0)); g.face = [0, 1.25, 0.9];
@@ -61,7 +64,7 @@ const BUILD = {
     const m = mesh(geo, std(0xc47a35, { roughness: 0.8 })); m.rotation.x = -Math.PI / 2; g.add(at(m, 0, 0.14, 0));
     const sg = new T.BoxGeometry(0.05, 0.05, 0.05), sm = std(0xffffff); for (let i = 0; i < 60; i++) { const a = i * 2.39, y = 0.1 + (i / 60) * 2; g.add(at(new T.Mesh(sg, sm), Math.cos(a) * 0.6, y, Math.sin(a) * 0.6)); } g.face = [0, 1.35, 0.6]; g.small = 0.85;
   },
-  marsh(g) { g.add(mesh(lathe([[0, 0], [0.7, 0], [0.88, 0.14], [0.94, 0.5], [0.92, 1.1], [0.94, 1.7], [0.88, 2.06], [0.7, 2.2], [0, 2.2]]), std(0xffffff, { roughness: 0.9 }))); g.face = [0, 1.25, 0.9]; },
+  marsh(g) { g.add(mesh(round([[0, 0], [0.7, 0], [0.88, 0.14], [0.94, 0.5], [0.92, 1.1], [0.94, 1.7], [0.88, 2.06], [0.7, 2.2], [0, 2.2]]), std(0xffffff, { roughness: 0.9 }))); g.face = [0, 1.25, 0.9]; },
   bung(g) {
     const s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(1.1, 0.1, 1.15, 1.1, 0.35, 1.65); s.lineTo(0.85, 2.15); s.quadraticCurveTo(0, 1.9, -0.85, 2.15); s.lineTo(-0.35, 1.65); s.bezierCurveTo(-1.15, 1.1, -1.1, 0.1, 0, 0);
     g.add(at(mesh(new T.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.1, bevelSegments: 6, curveSegments: 20 }), std(0xd68a34, { roughness: 0.6 })), 0, 0.06, -0.15));
