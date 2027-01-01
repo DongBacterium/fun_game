@@ -46,7 +46,7 @@ const bubbles = []; let popN = 0;
 function bubble(e, text, kind) {
   if (!text) return; let b = bubbles.find(b => b.e === e); if (b) b.el.remove(), bubbles.splice(bubbles.indexOf(b), 1);
   if (bubbles.length > 5) { const o = bubbles.shift(); o.el.remove(); }
-  const el = document.createElement('div'); el.className = 'bub ' + kind; el.style.opacity = 0; el.textContent = text; $('bubs').append(el); bubbles.push({ e, el, t: 0, kind, life: kind === 'pass' ? 1.3 : 2.4 }); e.talkT = view.t + Math.min(1.4, text.length * .11);
+  const el = document.createElement('div'); el.className = 'bub ' + kind; el.style.opacity = 0; el.textContent = text; $('bubs').append(el); bubbles.push({ e, el, t: 0, kind, life: kind === 'pass' ? 1.3 : kind === 'ouch' ? 1.5 : 2.4 }); e.talkT = view.t + Math.min(1.4, text.length * .11);
 }
 const scr = {};
 function bubs(dt) {
@@ -76,11 +76,12 @@ const counts = () => { wear(save.wear); $('cnt').textContent = `${Object.keys(sa
 const on = {
   say({ e, kind, text }) { bubble(e, text, kind); if (kind !== 'pass' && e.type !== 'gorani' && e.type !== 'bullet' && e.type !== 'groomer') sfx.talk(['kids', 'snowman'].includes(e.type) ? 1.9 : ['couple', 'propose'].includes(e.type) ? 1.4 : .8 + (e.id % 4) * .15); },
   section({ i }) { const S = SECTIONS[i]; if (i === 0 && sim.day.name) { section(sim.day.name, '오늘의 스키장: ' + sim.day.sub); } else section(S.name, S.sub); setTimeout(() => mode === 'run' && chat(S.chat), 900); song.level = i; },
-  base() { section('베이스', '부딪혀서 멈출 곳을 고르세요'); chat(BASE_CHAT); song.level = 4; },
+  base() { section('', '부딪혀서 멈출 곳을 고르세요'); chat(BASE_CHAT); song.level = 4; },
   behind() { $('behind').className = ''; void $('behind').offsetWidth; $('behind').className = 'on'; sfx.warn(); },
   gorani() { sfx.gorani(); }, jump() { sfx.jump(); pop('어어어', 'yell'); }, land() { sfx.land(); view.puff(view.heroPts[2], 16, 5, .22); view.shake = .35; }, net() { sfx.net(); view.shake = .4; },
   gain({ n, why }) { pop(`${why} +${n}`); },
   near({ e, n, combo, how }) { sfx.near(combo); pop(`${how === 'under' ? '밑으로 통과' : how === 'over' ? '뛰어넘기' : '아찔'}${combo > 1 ? ' ×' + combo : ''} +${n}`, 'near'); met(e.type); navigator.vibrate?.(15); },
+  splat({ big }) { sfx.hit(.35); view.shake = .5; pop('퍽!', 'yell'); const n = big ? 9 : 4, el = $('splat'); el.textContent = ''; for (let i = 0; i < n; i++) { const d = document.createElement('i'), z = (big ? 20 : 16) + Math.random() * 16; d.style.cssText = `left:${10 + Math.random() * 75}%;top:${8 + Math.random() * 60}%;width:${z}vmin;height:${z * .86}vmin;border-radius:${40 + Math.random() * 20}% ${45 + Math.random() * 20}% ${40 + Math.random() * 25}% 50%`; el.append(d); } el.className = ''; void el.offsetWidth; el.className = 'on'; },
   heal() { sfx.heal(); hearts(); pop('고기 한 점, 멘탈 회복', 'heal'); },
   snowman({ e }) { sfx.hit(.5); view.onSnowman(e); met('snowman'); setTimeout(() => bubble(e, '내 뽀득이...', 'hey'), 250); },
   crash(c) {

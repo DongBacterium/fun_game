@@ -83,6 +83,23 @@ export const KINDS = {
   },
   golfer: { make: e => { e.parts = [part(0, 0, 0.5), part(0.2, 0.9, 0.7, 1.3, { swing: 1 })]; } },
   groomer: { make: e => { e.vs = -2; e.parts = [part(0, -1.3, 1.4, 3), part(0, 1.3, 1.4, 3), part(-1.8, -1.6, 1.1, 1.2), part(-1.8, 1.6, 1.1, 1.2)]; } },
+  airpod: {
+    make: (e, g) => { e.ph = g.r() * 6; e.x = clamp(e.x, -4, 4); e.parts = [-4.2, -1.4, 1.4, 4.2].map((dx, i) => part((i % 2) * .7, dx, .55, .9)); },
+    tick: e => { e.vx = e.react ? 0 : Math.sin(e.t * .8 + e.ph) * 1.5; },
+  },
+  dogs: {
+    make: (e, g) => { e.dir = g.r() < .5 ? 1 : -1; e.x = -e.dir * 7; e.vs = 2; e.parts = [part(0, 0, .5), part(.5, 2, .45, .9, { dog: 1 }), part(-.3, 2.8, .45, .9, { dog: 1 }), part(.3, 3.7, .45, .9, { dog: 1 }), part(.1, 1.1, .5, .8, { link: 1 })]; },
+    tick: (e, dt, g) => {
+      if (e.react) e.dir += clamp(Math.sign(g.p.x - e.x) - e.dir, -3 * dt, 3 * dt); else if (e.x * e.dir > half(e.s) - 5) e.dir *= -1;
+      e.lead = (e.lead ?? e.dir) + clamp(Math.sign(e.dir) - (e.lead ?? e.dir), -4 * dt, 4 * dt); e.vx = e.dir * (e.react ? 4.2 : 3);
+      [2, 2.8, 3.7].forEach((d, i) => { e.parts[i + 1].dx = e.lead * d; }); e.parts[4].dx = e.lead * 1.1;
+    },
+  },
+  fight: {
+    make: (e, g) => { e.x = clamp(e.x * .3, -2, 2); e.parts = [part(0, -5, .5), part(1.6, -5.8, .5), part(0, 5, .5), part(-1.6, 5.8, .5)]; e.luck = g.r(); },
+    tick: (e, dt, g) => { if (!e.splat && g.mode === 'run' && Math.abs(e.s - g.p.s) < 1.2 && Math.abs(e.x - g.p.x) < 7 && (e.react || e.luck < .45)) { e.splat = true; g.emit('splat', { big: !!e.react }); } },
+  },
+  sun: { make: e => { e.parts = [part(0, 0, .95, .75)]; } },
   snowman: { soft: true, make: e => { e.parts = [part(0, 0, 0.7, 1.8, { man: 1 }), part(0.6, 1.9, 0.4, 1.1, { kid: 1 })]; } },
   ramp: { soft: true, make: e => { e.parts = [part(0, 0, 1.6, 1)]; } },
 };
@@ -90,14 +107,14 @@ export const KINDS = {
 // 코스별 등장 목록. [이름, 가중치]. 새 빌런은 KINDS 에 행동을 넣고 여기 이름을 추가하면 나온다.
 const POOL = [
   [['ramen', 3], ['snail', 3], ['ramp', 3], ['snowman', 3], ['hiker', 3]],
-  [['ramen', 2], ['couple', 3], ['golfer', 2], ['tuber', 3], ['bullet', 3], ['ramp', 3], ['gorani', 2], ['hiker', 1], ['camp', 2], ['snowman', 1]],
-  [['seals', 5], ['bullet', 3], ['board', 3], ['gimbap', 3], ['rider', 3], ['gorani', 2], ['ramp', 3], ['tuber', 2], ['couple', 2], ['camp', 2], ['snail', 2]],
-  [['kids', 5], ['snail', 4], ['seals', 3], ['bullet', 3], ['gimbap', 3], ['rider', 2], ['couple', 3], ['board', 2], ['gorani', 2], ['ramp', 3], ['golfer', 1], ['camp', 2], ['groomer', 2]],
+  [['ramen', 2], ['couple', 3], ['golfer', 2], ['tuber', 3], ['bullet', 3], ['ramp', 3], ['gorani', 2], ['hiker', 1], ['camp', 2], ['snowman', 1], ['sun', 3], ['airpod', 3], ['dogs', 3]],
+  [['seals', 5], ['bullet', 3], ['board', 3], ['gimbap', 3], ['rider', 3], ['gorani', 2], ['ramp', 3], ['tuber', 2], ['couple', 2], ['camp', 2], ['snail', 2], ['fight', 3], ['airpod', 2], ['dogs', 2], ['sun', 2]],
+  [['kids', 5], ['snail', 4], ['seals', 3], ['bullet', 3], ['gimbap', 3], ['rider', 2], ['couple', 3], ['board', 2], ['gorani', 2], ['ramp', 3], ['golfer', 1], ['camp', 2], ['groomer', 2], ['fight', 3], ['dogs', 3], ['airpod', 2]],
 ];
 // 한 판에 한 번씩은 꼭 나오는 명장면 [구간 비율, 이름]
 const SETPIECES = [[0.30, 'propose'], [0.52, 'workshop'], [0.66, 'camp'], [0.80, 'groomer'], [0.9, 'workshop']];
 // 곁들임: 큰 것 옆에 작은 것이 하나 더
-const SIDE = ['ramen', 'snail', 'snowman', 'hiker', 'golfer'];
+const SIDE = ['ramen', 'snail', 'snowman', 'hiker', 'golfer', 'sun'];
 
 export const TARGETS = ['spa', 'lift', 'friend', 'store', 'car'];
 export const TARGET_X = [-19, -9.5, 0, 9.5, 19];
@@ -146,7 +163,7 @@ export class Sim {
       } else {
         const e = this.add(type, s, x);
         // 큰 빌런은 혼자, 작은 빌런은 반대편에 하나 더
-        const small = ['ramen', 'snail', 'hiker', 'golfer', 'snowman', 'couple', 'tuber', 'gimbap'].includes(type);
+        const small = ['ramen', 'snail', 'hiker', 'golfer', 'snowman', 'couple', 'tuber', 'gimbap', 'sun'].includes(type);
         if (small && this.r() < 0.2 + sec * 0.2) {
           const t2 = this.day.side && this.r() < .7 ? this.day.side : SIDE[Math.floor(this.r() * SIDE.length)];
           const x2 = e.x > 0 ? e.x - 7 - this.r() * 3 : e.x + 7 + this.r() * 3;
