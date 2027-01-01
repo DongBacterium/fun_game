@@ -2,11 +2,11 @@ name: smash desktop
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, smash-dev]
     paths: ['smash/desktop/**', '.github/workflows/smash-desktop.yml']
 permissions:
   contents: write
-concurrency: { group: smash-desktop, cancel-in-progress: true }
+concurrency: { group: 'smash-desktop-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   build:
     strategy:
@@ -32,9 +32,10 @@ jobs:
           git -c user.name=smoke -c user.email=noreply@github.com commit -qm "smoke ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/smash-smoke/${{ matrix.os }}
       - run: npm run dist
+        if: github.ref == 'refs/heads/main'
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
-      - run: ls -la dist
       - name: 릴리스에 올리기
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release view smash-desktop >/dev/null 2>&1 || gh release create smash-desktop --title "컴퓨터 부시기 설치 버전" --notes "진짜 바탕화면 위에서 부수는 버전. 보이는 것만 부서지고 파일은 건드리지 않습니다." || true
