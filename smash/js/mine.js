@@ -10,7 +10,7 @@ export const desk = api || /[?&]real\b/.test(location.search) ? {
   mode(c) { cursor = c; if (c) { setSolid(false); api?.focus(false); } else { setSolid(true); api?.focus(true); if (api) shoot(); } },
   quit() { api ? api.quit() : location.reload(); }, onKey(f) { api?.onKey(f); },
 } : null;
-if (desk) { setWall('linear-gradient(135deg,#31588a,#8fb7d8)', '100% 100%', '0 0'); if (api) shoot(); addEventListener('mousemove', e => { if (cursor) setSolid(!!e.target.closest?.('#rack,.win,.body-part,#modal:not([hidden])') || !!os.drag); }); }
+if (desk) { const q = new URLSearchParams(location.search); for (const k of 'tbr') document.documentElement.style.setProperty('--i' + k, (+q.get(k) || 0) + 'px'); os.inset = +q.get('b') || 0; setWall('linear-gradient(135deg,#31588a,#8fb7d8)', '100% 100%', '0 0'); if (api) shoot(); addEventListener('mousemove', e => { if (cursor) setSolid(!!e.target.closest?.('#rack,.win,.body-part,#modal:not([hidden])') || !!os.drag); }); }
 
 const size = img => new Promise((ok, no) => { const c = document.createElement('canvas'), k = Math.min(1, 1920 / Math.max(img.w, img.h)); c.width = img.w * k; c.height = img.h * k; c.getContext('2d').drawImage(img.el, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(URL.createObjectURL(b)) : no(), 'image/jpeg', .9); });
 export function initMine({ select, pause, wall }) {

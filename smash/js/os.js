@@ -143,7 +143,7 @@ export function openMenu(at) {
 }
 export function buildDesk(pc, openApp, power) {
   for (const w of [...os.wins]) closeWin(w); for (const b of [...os.bodies]) dropBody(b); for (const p of os.pieces) p.el.remove(); os.pieces = []; os.broken = {}; os.tbHp = 8; TB.style.transform = ''; document.body.dataset.pc = pc.id; $('#brand').textContent = pc.brand; os.wallSvg = pc.wall; if (!os.real) setWall(`url("data:image/svg+xml,${encodeURIComponent(pc.wall)}")`);
-  IC.innerHTML = ''; if (os.real) { TBH = os.floor = 0; setBand(0); TB.innerHTML = ''; return; } const list = Object.entries(os.apps).filter(([, a]) => a.desk); const cw = 92, ch = 88, rows = Math.max(3, Math.floor((S.H - TBH - 10) / ch));
+  IC.innerHTML = ''; if (os.real) { TBH = os.floor = os.inset || 0; setBand(TBH); TB.innerHTML = ''; return; } const list = Object.entries(os.apps).filter(([, a]) => a.desk); const cw = 92, ch = 88, rows = Math.max(3, Math.floor((S.H - TBH - 10) / ch));
   list.forEach(([id, a], i) => { const b = mkIcon(id, a, openApp); b.style.left = 8 + (i / rows | 0) * cw + 'px'; b.style.top = 10 + (i % rows) * ch + 'px'; IC.append(b); });
   TB.innerHTML = ''; const s = E('button', 'brk', ICON.sun + '<span>시작</span>'); s.id = 'start'; s.onclick = () => openMenu(s); tasksEl = E('div'); tasksEl.id = 'tasks'; clockEl = E('div', 'brk sunk'); clockEl.id = 'clock'; TB.append(s, tasksEl, clockEl);
   MN.hidden = true; MN.innerHTML = `<h3>${pc.os}</h3>`; for (const [id, a] of Object.entries(os.apps)) { const b = E('button', '', ICON[a.icon || id] + `<span>${a.name}</span>`); b.onclick = () => { MN.hidden = true; openApp(id); }; MN.append(b); } const b = E('button', '', ICON.power + '<span>시스템 종료</span>'); b.onclick = () => { MN.hidden = true; power(); }; MN.append(b);

@@ -193,7 +193,7 @@ body.real{background:none}
 .real #chin,.real #taskbar,.real #bMine,.real #bReceipt ~ #bInstall{display:none!important}
 .real #screen{background:none;box-shadow:none;border-radius:0;pointer-events:auto}
 .real #desk{visibility:hidden}
-.real #rack{position:fixed;right:12px;top:12px;bottom:12px;width:172px;pointer-events:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.real #rack{position:fixed;right:calc(12px + var(--ir,0px));top:calc(12px + var(--it,0px));bottom:calc(12px + var(--ib,0px));width:172px;pointer-events:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
 .real #tools{max-height:820px}
 .real.cursor #screen{pointer-events:none}
 .real.cursor #rack{bottom:auto}
@@ -211,3 +211,4 @@ body.real{background:none}
 #rack.lock{--x:0}body:has(#rack.lock) #toasts{top:72px;transform:translateX(-50%) scale(.8)}
 .scrap{background:#fffdf6!important;color:#1b1713!important;list-style:none;padding:3px 8px!important;overflow:hidden;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
 @media(max-width:760px){#toasts{transform:translateX(-50%) scale(.78);transform-origin:50% 0;top:14px;width:max-content;max-width:120vw}#brand{display:none}.pickbox,.receipt,.book{max-height:calc(100dvh - 28px)}}
+.real #toasts{margin-top:var(--it,0)}

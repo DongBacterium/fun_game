@@ -19,7 +19,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('capture', capture); ipcMain.on('ignore', (_, v) => win.setIgnoreMouseEvents(v, { forward: true })); ipcMain.on('quit', () => app.quit());
   ipcMain.on('focus', (_, v) => { if (v) { win.setFocusable(true); win.setAlwaysOnTop(true, 'screen-saver'); win.focus(); } else { win.blur(); if (process.platform === 'win32') win.setFocusable(false); win.setAlwaysOnTop(true, 'screen-saver'); } });
   globalShortcut.register('CommandOrControl+Shift+X', () => app.quit()); globalShortcut.register('CommandOrControl+Shift+Z', () => win.webContents.send('key', 'toggle'));
-  win.once('ready-to-show', () => { win.setBounds(b); win.show(); win.focus(); }); win.loadURL('smash://app/index.html');
+  win.once('ready-to-show', () => { win.setBounds(b); win.show(); win.focus(); }); const w = disp.workArea; win.loadURL(`smash://app/index.html?t=${w.y - b.y}&b=${b.y + b.height - w.y - w.height}&r=${b.x + b.width - w.x - w.width}`);
   if (process.env.SMASH_TEST) require(process.env.SMASH_TEST)(win, app);
 });
 app.on('window-all-closed', () => app.quit());
