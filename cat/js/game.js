@@ -34,7 +34,7 @@ const Game = (() => {
   function toAway(quick) {
     const lucky = !quick && !run.caughtNow && sc.chance && run.looks > 0 && run.p > .2 && run.p < .85 && run.luck < (endless ? 1 : 2) && Math.random() < .38; S.chance = lucky;
     enter('away', quick ? .42 : lucky ? 2.9 : rnd(...sc.gap) * ease()); if (lucky) { run.luck++; float(sc.chance, 0, 300, '#8dff9a', 54); run.floats[run.floats.length - 1].d = 1.8; Snd.play('chance'); }
-    if (!quick && Math.random() < .5) run.think = { txt: pick(TH), t: 0, d: 2.3 }; run.dbl = !!quick; S.face = 'neutral'; Snd.hush(false); }
+    if (!quick && Math.random() < .5) run.think = { txt: pick(sc.think && Math.random() < .7 ? sc.think : TH), t: 0, d: 2.3 }; run.dbl = !!quick; S.face = 'neutral'; Snd.hush(false); }
   function look() {
     run.noisy = false; run.luckySub = false;     enter('look', rnd(...sc.look) + .35); S.face = 'suspicious'; run.asked = run.replied = false; run.looks++; Snd.hush(true); Snd.play('door');
     if (!down && run.clockRel != null && clock - run.clockRel < .38 && run.held > .5) { run.perfect++; run.p = Math.min(.999, run.p + .035); float('칼발뺌!', -60, 330, '#ffd23e', 84); Snd.play('perfect'); buzz(25); run.shake = .25; }
@@ -152,7 +152,7 @@ const Game = (() => {
     if (mode === 'play' && sc.quiz && run.qs === 'ask') gauge();
     if (mode === 'play' && !sc.quiz && !sc.lift && !run.gone && !act && !sc.flip | 0 && run.pat < .98) { const x = -330, y = 690; I.rect(x - 19, y - 130, 38, 190, 16, '#fff'); const h = 176 * run.pat; I.rect(x - 12, y + 53 - h, 24, h, 10, run.pat < .3 ? '#e83b3b' : '#ff9a3d', 0); I.text('인내심', x + 6, y + 88, 28, '#fff', { stroke: I.INK, sw: 8 }); }
     if (S.state === 'tell' && mode === 'play' && Math.floor(S.t * 10) % 2) I.text('!', -330, 250, 150, '#e83b3b', { stroke: '#fff', sw: 18 });
-    if (run.think && act && sc.cat && !run.gone && mode === 'play') { const q = run.think, e = Math.min(1, q.t * 7), w = Math.max(150, q.txt.length * 25 + 40), x = sc.cat[0] + 34; g.globalAlpha = Math.min(1, (q.d - q.t) * 4); I.oval(x - 6, sc.cat[1] - 252, 8, 7, '#fff', 4); I.oval(x + 4, sc.cat[1] - 272, 12, 10, '#fff', 4); I.at(Math.max(x + 20, -366 + w / 2), sc.cat[1] - 316, () => { I.rect(-w / 2, -28, w, 54, 26, '#fff', 5); I.text(q.txt, 0, 1, 27); }, { s: .5 + .5 * e }); g.globalAlpha = 1; }
+    if (run.think && act && sc.cat && !run.gone && !run.cap && mode === 'play') { const q = run.think, e = Math.min(1, q.t * 7), w = Math.max(170, q.txt.length * 31 + 50), x = sc.cat[0] + 14, y = sc.cat[1]; g.globalAlpha = Math.min(1, (q.d - q.t) * 4); I.oval(x, y + 14, 8, 7, '#fff', 4); I.oval(x + 10, y + 34, 12, 10, '#fff', 4); I.at(Math.max(x + 20, -366 + w / 2), y + 80, () => { I.rect(-w / 2, -32, w, 62, 30, '#fff', 6); I.text(q.txt, 0, 1, 33); }, { s: .5 + .5 * e }); g.globalAlpha = 1; }
     if (S.chance && mode === 'play') { g.globalAlpha = .5 + .3 * Math.sin(S.t * 18); g.lineWidth = 22; g.strokeStyle = '#57e06a'; g.strokeRect(V.l + 8, V.t + 8, V.r - V.l - 16, V.b - V.t - 16); g.globalAlpha = 1; }
     for (const o of run.onos) { const e = Math.min(1, o.t * 12); g.globalAlpha = o.t > .4 ? (.6 - o.t) / .2 : 1; I.text(o.w, o.x, o.y - o.t * 90, o.s * (.5 + .5 * e), '#fff', { stroke: I.INK, sw: 10, rot: o.r }); g.globalAlpha = 1; }
     for (const f of run.floats) { const k = f.t, e = Math.min(1, k * 8); g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; I.text(f.txt, f.x, f.y - k * 40, Math.min(f.size, 700 / (f.txt.length * .8)) * (1.5 - .5 * e), f.c, { stroke: I.INK, sw: 13, rot: -.05 }); g.globalAlpha = 1; }
