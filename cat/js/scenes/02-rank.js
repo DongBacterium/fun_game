@@ -1,5 +1,5 @@
 {
-  const I = Ink, C = Chars, P = Props, N = ['원딜장인', '탑신병자', '미드차이', '서폿엄마'], HC = ['#3b2a2a', '#b5482a', '#2b3f73', '#6a4a8a'], HR = ['messy', 'cap', 'slick', 'bob'];
+  const I = Ink, C = Chars, P = Props, N = ['원딜장인', '탑라인왕', '미드차이', '서폿엄마'], HC = ['#3b2a2a', '#b5482a', '#2b3f73', '#6a4a8a'], HR = ['messy', 'cap', 'slick', 'bob'];
   const mini = (x, y, s, c) => I.at(x, y, () => { I.oval(0, 0, 26, 24, c, 5); I.oval(-8, -4, 4, 5, I.INK, 0); I.oval(8, -4, 4, 5, I.INK, 0); I.rect(-16, 20, 32, 26, 8, c, 5); }, { s });
   Scenes.add({
     id: 'rank', title: '승급전', verb: '우리 팀 기지 부수기', goal: '우리 팀 기지 피해', who: '우리 팀', intro: '어? 우리 기지도 때려지네?', color: '#5b4bd6', music: 'sneak',
