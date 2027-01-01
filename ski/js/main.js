@@ -19,7 +19,7 @@ const view = new View($('c')); let sim = new Sim(1), mode = 'title', slow = 1, c
 // ── 입력 ──
 const keys = new Set(), touch = new Map();
 const dir = () => { let d = 0; if (keys.has('ArrowLeft') || keys.has('KeyA')) d--; if (keys.has('ArrowRight') || keys.has('KeyD')) d++; if (touch.size) { const t = [...touch.values()].at(-1); d = t; } return d; };
-function shout(real) { if (mode === 'run' && sim.shout()) { view.shoutK = 1.2; if (real !== true) sfx.shout(); $('shout').classList.add('cd'); pop(pick(['비켜요오오!', '비켜주세요오!', '죄송합니다아!', '저 못 멈춰요오!']), 'yell'); } }
+function shout(real) { if (mode === 'run' && sim.shout()) { view.shoutK = 1.2; if (real !== true) sfx.shout(); save.yelled = (save.yelled || 0) + 1; $('coach').hidden = true; $('shout').classList.add('cd'); pop(pick(['비켜요오오!', '비켜주세요오!', '죄송합니다아!', '저 못 멈춰요오!']), 'yell'); } }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) && !(document.activeElement?.tagName === 'BUTTON' && e.code === 'Space' && mode !== 'run')) e.preventDefault();
@@ -66,7 +66,7 @@ function hearts() { $('mental').innerHTML = [0, 1, 2].map(i => `<i class="${i < 
 
 // ── 진행 ──
 function begin() {
-  snd.start(); sfx.tap(); document.activeElement?.blur?.(); const pool = DAYS.filter(d => d.id !== save.day), day = save.plays ? pick(pool) : null; save.day = day?.id; sim = new Sim(window.__seed ?? (Math.random() * 1e9 | 0), window.__opt || { day }); view.reset(); mode = 'run'; crash = null; slow = 1; acc = 0; paused = false;
+  snd.start(); sfx.tap(); document.activeElement?.blur?.(); const pool = DAYS.filter(d => d.id !== save.day), day = save.plays ? pick(pool) : null; save.day = day?.id; sim = new Sim(window.__seed ?? (Math.random() * 1e9 | 0), window.__opt || { day, queue: save.plays ? null : ['snowman', 'ramen', 'couple', 'ramp', 'couple'] }); view.reset(); mode = 'run'; crash = null; slow = 1; acc = 0; paused = false;
   for (const b of bubbles) b.el.remove(); bubbles.length = 0; save.plays++; photos = []; store(); hearts(); document.body.className = 'run'; $('report').hidden = $('verdict').hidden = true; $('title').hidden = true; $('hud').hidden = false; $('hint').classList.remove('off'); setTimeout(() => $('hint').classList.add('off'), 6000); song.on = true; song.level = 0; sfx.scream(); view.shoutK = 1.3;
 }
 function toTitle() { mode = 'title'; crash = null; sim = new Sim(1); view.reset(); document.body.className = 'title'; $('title').hidden = false; $('hud').hidden = $('report').hidden = $('verdict').hidden = true; song.on = false; for (const b of bubbles) b.el.remove(); bubbles.length = 0; counts(); }
@@ -99,8 +99,8 @@ let endSnap = false, endT = 0, reported = false;
 // ── 증거 사진: 부딪힌 순간을 찍어 경위서에 붙인다 ──
 let photos = [];
 function snapshot(label) {
-  const c = $('c'), o = document.createElement('canvas'); o.width = 400; o.height = 260; const w = Math.min(c.width, c.height * 400 / 260 * .66), h = w * 260 / 400, q = {}, me = view.focus(); if (me) view.project(me, q); const k = c.width / innerWidth, fx = me ? q.x * k : c.width / 2, fy = me ? q.y * k : c.height * .55, cl = (v, m) => Math.max(0, Math.min(m, v));
-  try { o.getContext('2d').drawImage(c, cl(fx - w / 2, c.width - w), cl(fy - h * .55, c.height - h), w, h, 0, 0, 400, 260); photos.push({ src: o.toDataURL('image/jpeg', .8), label }); } catch { }
+  const c = $('c'), o = document.createElement('canvas'); o.width = 640; o.height = 416; const w = Math.min(c.width, c.height * 400 / 260 * .66), h = w * 260 / 400, q = {}, me = view.focus(); if (me) view.project(me, q); const k = c.width / innerWidth, fx = me ? q.x * k : c.width / 2, fy = me ? q.y * k : c.height * .55, cl = (v, m) => Math.max(0, Math.min(m, v));
+  try { o.getContext('2d').drawImage(c, cl(fx - w / 2, c.width - w), cl(fy - h * .55, c.height - h), w, h, 0, 0, 640, 416); photos.push({ src: o.toDataURL('image/jpeg', .8), label }); } catch { }
 }
 function verdict(c) {
   const V = VILLAINS[c.type], el = $('verdict'); $('vname').textContent = V.name; $('vf').textContent = c.f; $('vo').textContent = 100 - c.f; $('vbar').style.width = c.f + '%'; $('vlaw').textContent = c.law;
@@ -118,9 +118,26 @@ function report() {
   const ul = $('rlog'); ul.textContent = ''; if (!sim.log.length) { const li = document.createElement('li'); li.className = 'clean'; li.textContent = '사고 없음. 백대빵 변호사가 실망했습니다.'; ul.append(li); }
   for (const l of sim.log) { const li = document.createElement('li'); const a = document.createElement('span'), b = document.createElement('b'); a.textContent = VILLAINS[l.type].name; b.textContent = `${l.f} : ${100 - l.f}`; b.className = l.f >= 50 ? 'bad' : 'good'; li.append(a, b); ul.append(li); }
   $('rpics').textContent = ''; for (const f of photos.slice(-3)) { const g = document.createElement('figure'), i = new Image(), t = document.createElement('figcaption'); i.src = f.src; i.alt = f.label; t.textContent = f.label; g.append(i, t); $('rpics').append(g); }
-  $('report').hidden = false; $('copy').textContent = '결과 복사'; counts(); song.duck = .7;
+  $('report').hidden = false; $('copy').textContent = '이미지로 저장'; $('copy').hidden = !!window.claude; counts(); song.duck = .7;
 }
-$('copy').onclick = async () => { const E = ENDINGS[sim.ending], t = `멈추는 법을 안 배웠다\n결말: ${E.name}\n${sim.log.map(l => `${VILLAINS[l.type].name} ${l.f}:${100 - l.f}`).join(', ') || '무사고'}\n${fmt(sim.score)}점 (${$('rrank').textContent})${location.hostname.endsWith('github.io') ? '\n' + location.href.split('#')[0] : ''}`; try { await navigator.clipboard.writeText(t); $('copy').textContent = '복사했어요'; } catch { $('copy').textContent = '복사가 막혀 있어요'; } };
+// ── 경위서를 이미지 한 장으로 ──
+async function card() {
+  const o = document.createElement('canvas'), W = o.width = 1080, H = o.height = 1350, g = o.getContext('2d'), F = (z, big) => { g.font = `${big ? 400 : 800} ${z}px ${big ? '"Gasoek One"' : '"Gothic A1"'}, sans-serif`; };
+  const text = (t, x, y, z, c, big, al = 'left', max = 940) => { do { F(z, big); z -= 2; } while (g.measureText(t).width > max); g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); };
+  g.fillStyle = '#1f4fd1'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 1120); g.lineTo(W, 860); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.fillStyle = '#fffdf6'; g.fillRect(50, 50, W - 100, H - 170); text('사고 경위서', 90, 140, 64, '#16203f', 1); g.fillRect(90, 165, W - 180, 6); text(ENDINGS[sim.ending].name, 90, 240, 52, '#1f4fd1', 1);
+  const pics = photos.slice(-3), im = await Promise.all(pics.map(f => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = f.src; })));
+  const spots = im.length === 1 ? [[540, 510, 760, 0]] : im.length === 2 ? [[310, 480, 440, -.05], [770, 520, 440, .04]] : [[540, 405, 440, .02], [300, 640, 420, -.05], [780, 655, 420, .04]];
+  im.forEach((i, k) => { if (!i) return; const [x, y, w, r] = spots[k], h = w * .65; g.save(); g.translate(x, y); g.rotate(r); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 20; g.fillStyle = '#fff'; g.fillRect(-w / 2 - 12, -h / 2 - 12, w + 24, h + 62); g.shadowBlur = 0; g.drawImage(i, -w / 2, -h / 2, w, h); text(pics[k].label, 0, h / 2 + 36, 26, '#16203f', 0, 'center', w); g.restore(); });
+  let y = 912; const L = sim.log.slice(-4); if (!L.length) text('사고 없음', 90, y, 40, '#1b7f46', 0); for (const l of L) { text(VILLAINS[l.type].name, 90, y, 36, '#16203f', 0); text(`${l.f} : ${100 - l.f}`, 990, y, 40, l.f >= 50 ? '#e8352e' : '#1b7f46', 1, 'right'); y += 50; }
+  text(fmt(sim.score) + '점', 90, 1150, 78, '#16203f', 1, 'left', 420); text($('rrank').textContent, 990, 1145, 38, '#e8352e', 0, 'right', 500);
+  text('멈추는 법을 안 배웠다', 60, 1278, 50, '#16203f', 1, 'left', 560); text(location.hostname.endsWith('github.io') ? location.host + location.pathname.replace(/index.html$/, '') : '', 1020, 1274, 28, '#1f4fd1', 0, 'right', 420);
+  return new Promise(r => o.toBlob(r, 'image/png'));
+}
+$('copy').onclick = async () => {
+  const b = $('copy'); b.textContent = '만드는 중'; const blob = await card(), file = new File([blob], 'ski-report.png', { type: 'image/png' });
+  try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '사고경위서.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } b.textContent = '저장했어요'; } catch { b.textContent = '이미지로 저장'; }
+};
 $('go').onclick = begin; $('again').onclick = begin; $('home').onclick = () => { sfx.tap(); toTitle(); };
 function toggleMute() { save.mute = !save.mute; snd.mute(save.mute); store(); paintMute(); } const paintMute = () => document.querySelectorAll('.mute').forEach(b => { b.textContent = save.mute ? '소리 켜기' : '소리 끄기'; });
 document.querySelectorAll('.mute').forEach(b => b.onclick = toggleMute); snd.mute(save.mute); paintMute();
@@ -163,6 +180,7 @@ function openBook(tab) {
 }
 const closeBook = () => { $('book').hidden = true; }; $('bclose').onclick = closeBook; $('bookb').onclick = () => openBook('v'); $('endb').onclick = () => openBook('e'); $('tabv').onclick = () => openBook('v'); $('tabe').onclick = () => openBook('e'); $('rbook').onclick = () => openBook('e');
 
+if (location.pathname.includes('/fun_game/')) $('more').hidden = false;
 // ── 앱으로 설치 ──
 let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; });
 $('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
@@ -180,6 +198,7 @@ function update(real) {
   const dt = real * slow;
   if (mode === 'run') {
     sim.p.dir = crash ? 0 : window.__bot ? window.__bot(sim) : dir(); acc += dt; while (acc >= 1 / 120 && mode === 'run') { acc -= 1 / 120; sim.step(1 / 120); const ev = sim.ev; sim.ev = []; for (const e of ev) on[e.t]?.(e); }
+    if (!(save.yelled > 1)) $('coach').hidden = !!crash || sim.shoutCd > 0 || !sim.ents.some(e => (e.type === 'couple' || e.type === 'workshop') && !e.react && e.s - sim.p.s > 9 && e.s - sim.p.s < 42);
     $('score').textContent = fmt(sim.score); $('prog').style.width = Math.min(100, sim.p.s / FINISH * 100) + '%'; if (sim.shoutCd <= 0) $('shout').classList.remove('cd');
   }
   if (view.thud > 4 && view.thudT !== view.t) sfx.thud(view.thud);
