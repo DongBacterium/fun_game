@@ -1,7 +1,7 @@
 // 산, 하늘, 나무, 리프트, 베이스 광장
 import { T, V } from './draw.js';
 import { ground, cx, half, H, HALF } from './terrain.js';
-import { FINISH, SECTIONS } from './data.js';
+import { FINISH, SECTIONS, BOARDS } from './data.js';
 import { TARGET_S, TARGET_X } from './sim.js';
 
 const C = h => new T.Color(h);
@@ -21,7 +21,7 @@ export const groundAt = (wx, wz) => ground(-wz, wx - cx(-wz));
 export function textTex(lines, o = {}) {
   const c = document.createElement('canvas'); c.width = o.w || 512; c.height = o.h || 128; const g = c.getContext('2d');
   g.fillStyle = o.bg || '#fff'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach(([t, size, color, y]) => { g.fillStyle = color; let z = size; do { g.font = `${z}px "Gasoek One", "Jua", sans-serif`; z -= 2; } while (g.measureText(t).width > c.width * .92); g.fillText(t, c.width / 2, y * c.height); });
+  lines.forEach(([t, size, color, y]) => { g.fillStyle = color; let z = size; do { g.font = z >= 80 || size >= 80 ? `${z}px "Gasoek One", sans-serif` : `800 ${z}px "Gothic A1", sans-serif`; z -= 2; } while (g.measureText(t).width > c.width * .92); g.fillText(t, c.width / 2, y * c.height); });
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export const sign = (lines, w, h, o) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: textTex(lines, o), side: T.DoubleSide, fog: o?.fog !== false }));
@@ -86,6 +86,8 @@ export class World {
     // 코스 표지판
     this.signs = SECTIONS.slice(1).map(c => { const m = sign([[c.name, 92, '#fff', .52]], 9, 2.2, { bg: '#1f4fd1', w: 768, h: 190 }); W(c.from, 0, 6.3, m.position); scene.add(m); m.s = c.from; return m; });
     { const m = sign([['여기서 멈추세요', 92, '#fff', .52]], 16, 3, { bg: '#e2362c', w: 1024, h: 192 }); W(FINISH + 6, 0, 8, m.position); scene.add(m); m.s = FINISH + 6; this.signs.push(m); }
+    // 길가 농담 표지판
+    BOARDS.forEach(([a, b, bg], i) => { const z = 75 + i * 94; if (z > FINISH - 40) return; const sd = i % 2 ? 1 : -1, g = new T.Group(), m = sign([[a, 104, '#fff', .36], [b, 66, '#fff', .74]], 7.2, 2.7, { bg, w: 768, h: 288 }); m.position.y = 4; g.add(m); for (const x of [-2.8, 2.8]) { const q = new T.Mesh(new T.BoxGeometry(.14, 4.4, .14), new T.MeshStandardMaterial({ color: 0x8a5a34 })); q.position.set(x, 1.5, -.1); g.add(q); } W(z, sd * (half(z) + 4.4), 0, g.position); g.rotation.y = -sd * .22; g.s = z; scene.add(g); this.signs.push(g); });
     this.buildBase();
   }
   buildBase() {
@@ -130,7 +132,7 @@ export class World {
     p.needsUpdate = uv.needsUpdate = cl.needsUpdate = true; g.computeVertexNormals();
     const m = new T.Matrix4(), q = new T.Quaternion(), sc = V(), v = V(); let c = 0; const first = Math.floor((s0 - 24) / 1.45);
     for (let j = first; c < 320 && j < first + 160; j++) for (const sd of [-1, 1]) {
-      const s = j * 1.45, r = hash(j * 2.3 + sd * 17); if (s > FINISH + 30 || c >= 320) continue;
+      const s = j * 1.45, r = hash(j * 2.3 + sd * 17); if (s > FINISH + 30 || c >= 320) continue; const bi = Math.round((s + 8 - 75) / 94), bz = 75 + bi * 94; if (r < .62 && bi >= 0 && bi < BOARDS.length && (bi % 2 ? 1 : -1) === sd && s > bz - 20 && s < bz + 3) continue;
       const x = sd * (half(s) + 3.5 + r * r * 34); W(s, x, -.3, v); const z = .8 + hash(j + sd * 7) * .9; q.setFromAxisAngle(V(0, 1, 0), r * 6); m.compose(v, q, sc.set(z, z * (1 + r * .3), z)); this.trees.setMatrixAt(c++, m);
     }
     this.trees.count = c; this.trees.instanceMatrix.needsUpdate = true;

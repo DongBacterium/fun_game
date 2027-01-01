@@ -209,6 +209,7 @@ export class View {
     if (mode === 'run' && !me) c.rotateZ(-(p.vx || 0) * .004); if (Math.abs(c.fov - fov) > .05) { c.fov += (fov - c.fov) * Math.min(1, dt * 4); c.updateProjectionMatrix(); }
   }
   focus() { const d = this.dolls.find(d => d.key === 'me'); return d ? d.P[2] : this.here; }
+  baseHead(id) { const m = (this.baseP || []).find(m => m.id === id); return m ? m.P[0] : id === 'car' ? W(TARGET_S + 2, TARGET_X[4], 2.4) : null; }
   riderAt(k) { return this.riders?.find(r => r.k === k)?.p || null; }
   pickRider() { const c = this.cam, q = V(), ok = (this.riders || []).filter(r => { q.copy(r.p).project(c); return q.z < 1 && Math.abs(q.x) < .9 && Math.abs(q.y) < .95 && c.position.distanceTo(r.p) < 75; }); return ok.length ? ok[0].k : null; }
   project(v, out) { const q = V().copy(v).project(this.cam); out.x = (q.x * .5 + .5) * innerWidth; out.y = (-q.y * .5 + .5) * innerHeight; out.z = q.z; out.d = this.cam.position.distanceTo(v); return out; }

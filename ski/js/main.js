@@ -2,7 +2,7 @@
 import { Sim } from './sim.js';
 import { View, HERO } from './view.js';
 import { cx } from './terrain.js';
-import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH, LAW_EXTRA, CRASH_CHAT, DAYS } from './data.js';
+import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH, LAW_EXTRA, CRASH_CHAT, DAYS, BASE_TALK } from './data.js';
 import * as snd from './audio.js';
 const { sfx, song } = snd, $ = id => document.getElementById(id), pick = a => a[Math.random() * a.length | 0];
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
@@ -13,7 +13,7 @@ try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } ca
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
 // 표지판을 캔버스에 그리므로 글꼴을 먼저 기다린다
-await Promise.race([Promise.all([document.fonts.load('40px "Gasoek One"', '리프트줄노천탕매점주차장상급중초코스여기서멈추세요년지동계워크숍눈사람서울다음휴게소')]).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([document.fonts.load('40px "Gasoek One"', '리프트줄노천탕매점주차장상급중초코스여기서멈추세요년지동계워크숍눈사람서울다음휴게소'), document.fonts.load('800 40px "Gothic A1"', '가나다 강습은 산 아래에서')]).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
 const view = new View($('c')); let sim = new Sim(1), mode = 'title', slow = 1, crash = null, acc = 0, hold = 0;
 
 // ── 입력 ──
@@ -75,8 +75,8 @@ const counts = () => { wear(save.wear); $('cnt').textContent = `${Object.keys(sa
 
 const on = {
   say({ e, kind, text }) { bubble(e, text, kind); if (kind !== 'pass' && e.type !== 'gorani' && e.type !== 'bullet' && e.type !== 'groomer') sfx.talk(['kids', 'snowman'].includes(e.type) ? 1.9 : ['couple', 'propose'].includes(e.type) ? 1.4 : .8 + (e.id % 4) * .15); },
-  section({ i }) { const S = SECTIONS[i]; if (i === 0 && sim.day.name) { section(sim.day.name, '오늘의 스키장: ' + sim.day.sub); } else section(S.name, S.sub); setTimeout(() => mode === 'run' && chat(S.chat), 900); song.level = i; },
-  base() { section('', '부딪혀서 멈출 곳을 고르세요'); chat(BASE_CHAT); song.level = 4; },
+  section({ i }) { const S = SECTIONS[i]; if (i === 0 && sim.day.name) { section(sim.day.name, '오늘의 스키장: ' + sim.day.sub); } else section(S.name, S.sub); setTimeout(() => mode === 'run' && chat(S.chat), 2600); song.level = i; },
+  base() { section('', '부딪혀서 멈출 곳을 고르세요'); chat(BASE_CHAT); song.level = 4; let k = 0; for (const id of ['friend', 'lift', 'store', 'car', 'spa']) setTimeout(() => { const head = view.baseHead(id); if (mode === 'run' && sim.inBase && head) { const e = { type: 'base', head, x: 0 }; bubble(e, BASE_TALK[id], 'hey'); } }, 500 + k++ * 330); },
   behind() { $('behind').className = ''; void $('behind').offsetWidth; $('behind').className = 'on'; sfx.warn(); },
   gorani() { sfx.gorani(); }, jump() { sfx.jump(); pop('어어어', 'yell'); }, land() { sfx.land(); view.puff(view.heroPts[2], 16, 5, .22); view.shake = .35; }, net() { sfx.net(); view.shake = .4; },
   gain({ n, why }) { pop(`${why} +${n}`); },
