@@ -50,7 +50,7 @@ function drawRope(end, slack) {
 
 // ───── 손님 한 명 ─────
 const YAW = -.95, props = [];
-const geoEgg = new T.SphereGeometry(.13, 14, 12), geoPaper = new T.BoxGeometry(.34, .44, .012), geoBill = new T.BoxGeometry(.4, .19, .012);
+const geoEgg = new T.SphereGeometry(.13, 14, 12), geoPaper = new T.BoxGeometry(.34, .44, .012), geoTal = new T.BoxGeometry(.25, .5, .012), geoBill = new T.BoxGeometry(.4, .19, .012);
 class Jumper {
   constructor(c) {
     this.c = c; this.people = [new Person(c.look)]; if (c.look2) this.people.push(new Person(c.look2));
@@ -88,8 +88,8 @@ class Jumper {
   startGag() {
     const g = this.c.gag, p = this.p, P = p.parts; this.gag = 1; this.gagT = 0; sfx.gag();
     const face = g.face || (g.type ? 'scream' : 'scream'); this.each(q => q.mood = face);
-    if (!g.type && P[g.part]) { const o = P[g.part]; o.visible = true; scene.attach(o); if (g.part === 'teeth') o.scale.multiplyScalar(1.5); o.scale.multiplyScalar(1.45); this.toss(o, .25, -1.5, 1.1); }
-    if (g.type === 'spawn') for (let i = 0; i < g.n; i++) { const col = g.spawn === 'egg' ? '#fff3dc' : g.spawn === 'paper' ? '#ffffff' : '#5fb56a'; const o = part(g.spawn === 'egg' ? geoEgg : g.spawn === 'paper' ? geoPaper : geoBill, toon(col), 1); if (g.spawn === 'egg') o.scale.y = 1.3; this.center(o.position); o.position.x += rng.range(-.3, .3); o.position.z = rng.range(-.2, .5); scene.add(o); const a = i / g.n * 6.283 + rng.range(-.3, .3), q = rng.range(1.2, 2.9); this.toss(o, Math.sin(a) * q, Math.cos(a) * q, rng.range(.1, 1.2)); }
+    if (!g.type && P[g.part]) { const o = P[g.part]; o.visible = true; scene.attach(o); if (g.part === 'teeth') o.scale.multiplyScalar(1.5); if (g.part !== 'beard') o.scale.multiplyScalar(1.45); this.toss(o, .25, -1.5, 1.1); }
+    if (g.type === 'spawn') for (let i = 0; i < g.n; i++) { const col = g.spawn === 'egg' ? '#fff3dc' : g.spawn === 'paper' ? '#ffffff' : g.spawn === 'talisman' ? '#ffd84d' : '#5fb56a'; const o = part(g.spawn === 'egg' ? geoEgg : g.spawn === 'paper' ? geoPaper : g.spawn === 'talisman' ? geoTal : geoBill, toon(col), 1); if (g.spawn === 'talisman') for (const e of [[.2, .12], [.02, .2], [.14, -.1]]) { const k = new T.Mesh(new T.BoxGeometry(e[0], .035, .03), toon('#d5281f')); k.position.y = e[1]; o.add(k); } if (g.spawn === 'egg') o.scale.y = 1.3; this.center(o.position); o.position.x += rng.range(-.3, .3); o.position.z = rng.range(-.2, .5); scene.add(o); const a = i / g.n * 6.283 + rng.range(-.3, .3), q = rng.range(1.2, 2.9); this.toss(o, Math.sin(a) * q, Math.cos(a) * q, rng.range(.1, 1.2)); }
     if (g.type === 'shout') { const s = textSprite(g.text); this.sprite = s; scene.add(s); }
     if (g.type === 'spring') { const pts = []; for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 12; pts.push(new T.Vector3(Math.cos(a) * .15, i / 90, Math.sin(a) * .15)); } const s = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 160, .03, 6), toon('#ffc800')); s.position.y = 1.15; p.body.add(s); this.spring = s; }
     if (g.type === 'tongue') { P.tongue.visible = true; const f = new T.Group(); f.add(part(new T.SphereGeometry(.09, 12, 10), toon('#2b2b33'), 1)); for (const s of [-1, 1]) { const w = new T.Mesh(new T.CircleGeometry(.11, 12), new T.MeshBasicMaterial({ color: '#dff6ff', side: T.DoubleSide, transparent: true, opacity: .85 })); w.position.set(s * .1, .1, 0); w.rotation.y = s * .7; f.add(w); } p.head.add(f); this.fly = f; }
@@ -99,7 +99,7 @@ class Jumper {
   updateGag(dt) {
     const g = this.c.gag; if (!this.gag) { if (this.ft >= g.at && !this.noGag) this.startGag(); return; }
     this.gagT += dt; const k = Math.min(1, this.gagT / .14), p = this.p;
-    if (this.sprite) { this.headPos(this.sprite.position); this.sprite.position.y -= .72; this.sprite.position.z = .9; const s = k * (1 + Math.sin(this.gagT * 50) * .04); this.sprite.scale.set(2.15 * s, .8 * s, 1); if (this.gagT > .8) this.sprite.visible = false; }
+    if (this.sprite) { this.headPos(this.sprite.position); this.sprite.position.y -= .45; this.sprite.position.z = .9; const s = k * (1 + Math.sin(this.gagT * 50) * .04); this.sprite.scale.set(2.15 * s, .8 * s, 1); if (this.gagT > .8) this.sprite.visible = false; }
     if (this.spring) { const e = this.gagT < .6 ? k * .75 : Math.max(0, .75 - (this.gagT - .6) * 4); this.spring.scale.y = Math.max(.02, e); p.head.position.y = 1.2 + e + Math.sin(this.gagT * 30) * .05 * e; }
     if (this.fly) { const e = this.gagT < .5 ? k * .85 : Math.max(.01, .85 - (this.gagT - .5) * 6); p.parts.tongue.scale.y = e; this.fly.position.set(0, .18, .45 + e); if (e <= .02) this.fly.visible = p.parts.tongue.visible = false; }
     if (p.flip && p.longHair) { p.longHair.rotation.x = -2.7 * k; p.longHair.position.y = .58 + .27 * k; }
@@ -238,7 +238,7 @@ function report() {
   shotUI(); show('report');
 }
 function summary(day, head, body, btn, go) {
-  hideAll(); bub.hidden = true; S.phase = 'idle'; $('sDay').textContent = day; $('sHead').textContent = head; $('sBody').innerHTML = body; $('sPics').innerHTML = S.got.map(u => `<img src="${u}" alt="">`).join(''); $('sGo').textContent = btn; $('sGo').onclick = () => { sfx.tap(); go(); }; show('result'); Music.level(.5);
+  hideAll(); bub.hidden = true; S.phase = 'idle'; show('brag', false); $('sDay').textContent = day; $('sHead').textContent = head; $('sBody').innerHTML = body; $('sPics').innerHTML = S.got.map(u => `<img src="${u}" alt="">`).join(''); $('sGo').textContent = btn; $('sGo').onclick = () => { sfx.tap(); go(); }; show('result'); Music.level(.5);
 }
 function dayEnd(ok) {
   const avg = S.stars.reduce((a, b) => a + b, 0) / (S.stars.length || 1), d = S.day;
@@ -247,7 +247,7 @@ function dayEnd(ok) {
 }
 function endlessEnd() {
   const n = S.i - 3, rec = n > save.best; if (rec) { save.best = n; store(); sfx.good(); }
-  summary('무한 근무', rec ? '신기록!' : '드디어 퇴근', `무사히 민 손님 <b>${n}명</b><span>최고 기록 ${save.best}명</span><span>명장면 ${S.got.length}장</span>`, '한 번 더', startEndless);
+  summary('무한 근무', rec ? '신기록!' : '드디어 퇴근', `무사히 민 손님 <b>${n}명</b><span>최고 기록 ${save.best}명</span><span>명장면 ${S.got.length}장</span>`, '한 번 더', startEndless); S.brag = { n, rec }; show('brag');
 }
 
 // ───── 마지막: 내 차례 ─────
@@ -295,6 +295,13 @@ click('aClose', () => { show('album', false); show('snd'); });
 function view(c) {
   viewing = c; const g = $('vc').getContext('2d'), im = new Image(); im.onload = () => { g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 860); g.drawImage(im, 36, 36, 648, 648); g.fillStyle = '#1d1712'; g.font = '62px "Black Han Sans"'; g.fillText(c.gag.name, 40, 762, 640); g.font = '32px "Do Hyeon"'; g.fillStyle = '#756a5b'; g.fillText(`${c.name}, ${c.tag}`, 42, 815, 400); g.textAlign = 'right'; g.fillStyle = '#e2321f'; g.fillText('아직 밀지 마세요!', 680, 815); g.textAlign = 'left'; show('viewer'); }; im.src = save.pics[c.id];
 }
+function brag() {
+  viewing = { id: 'record' }; const g = $('vc').getContext('2d'); g.fillStyle = '#ffc800'; g.fillRect(0, 0, 720, 860); g.fillStyle = '#1d1712'; for (let x = -60; x < 760; x += 64) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 32, 46); g.lineTo(x + 78, 0); g.lineTo(x + 46, 0); g.fill(); }
+  g.font = '46px "Black Han Sans"'; g.fillText('나는 번지점프장에서', 44, 130); g.fillStyle = '#e2321f'; g.font = '170px "Black Han Sans"'; g.fillText(`${S.brag.n}명`, 38, 296); g.fillStyle = '#1d1712'; g.font = '60px "Black Han Sans"'; g.fillText('제때 밀었다', 44, 378);
+  const pics = S.got.slice(-3); Promise.all(pics.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = u; }))).then(im => { im.forEach((m, i) => { g.save(); g.translate(132 + i * 228, 560); g.rotate([-.06, .04, -.03][i]); g.fillStyle = '#fff'; g.fillRect(-112, -122, 224, 250); g.drawImage(m, -102, -112, 204, 204); g.restore(); }); g.fillStyle = '#1d1712'; g.fillRect(0, 740, 720, 120); g.fillStyle = '#ffc800'; g.font = '50px "Black Han Sans"'; g.fillText('아직 밀지 마세요!', 40, 802); g.fillStyle = '#fff'; g.font = '25px "Do Hyeon"'; g.fillText('dongbacterium.github.io/fun_game/bungee2', 40, 840); show('viewer'); });
+}
+click('brag', brag);
+let installer; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; show('inst'); }); click('inst', () => { installer?.prompt(); show('inst', false); });
 click('vClose', () => show('viewer', false));
 click('vSave', () => $('vc').toBlob(async b => { const f = new File([b], `bungee-${viewing.id}.png`, { type: 'image/png' }); if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }));
 
@@ -304,7 +311,7 @@ function camera(dt, snap) {
   const j = S.j, port = W / H < 1, need = port ? Math.min(1, (W / H) / .5) : 1;
   let k = 7;
   if (j && j.state === 'fall') { j.center(v1); wt.set(v1.x, v1.y + (port ? -.5 : 0), 0); wp.set(v1.x - 1.2, v1.y + 1.3, port ? 8 / need : 7.2); k = 11; if (S.photo) { wp.z -= 2; } wt.y += j.vy * .07; wp.y += j.vy * .03; }
-  else if (S.mode === 'title') { port ? (wt.set(-.15, 1.62, 0), wp.set(-2.3, 2, 7 / need)) : (wt.set(-1.5, 1.05, 0), wp.set(-3.4, 1.5, 5.4)); }
+  else if (S.mode === 'title') { port ? (wt.set(-.15, 1.62, 0), wp.set(-2.3, 2, 8.1 / need)) : (wt.set(-1.5, 1.05, 0), wp.set(-3.4, 1.5, 5.4)); }
   else { const c = S.sigAt ? 1 : 0; port ? (wt.set(.05, 1.02, 0), wp.set(-2.2, 1.55, 6.3 / need)) : (wt.set(.1, 1.25, 0), wp.set(-2, 1.6, 5.6)); if (c) k = 20; }
   const s = snap ? 1 : 1 - Math.exp(-dt * k); cp.lerp(wp, s); ct.lerp(wt, s); cam.position.copy(cp); cam.lookAt(ct);
   if (S.shake > 0) { S.shake -= dt; const a = S.shake * .35; cam.position.x += rng.range(-a, a); cam.position.y += rng.range(-a, a); }
@@ -342,6 +349,6 @@ function step(raw) {
   camera(raw); 
 }
 function frame(now) { const raw = Math.min(.05, (now - lastT) / 1000 || .016); lastT = now; step(raw); renderer.render(scene, cam); requestAnimationFrame(frame); }
-document.fonts.load('20px "Black Han Sans"', '번').then(() => document.fonts.load('20px "Do Hyeon"', '번')).catch(() => {}).then(() => { goTitle(); camera(0, true); if (!window.__manual) requestAnimationFrame(frame); window.__ready = true; });
-window.__game = { startVs, duoTap, S, scene, cam, renderer, hand, get place() { return place; }, step, render: () => renderer.render(scene, cam), startDay, next, startEndless, startEnding, tap, save, goTitle, newJumper, byId, setPlace, get say() { return say; } };
+Promise.all(['Black Han Sans', 'Do Hyeon'].map(f => document.fonts.load(`20px "${f}"`, '번1m'))).catch(() => {}).then(() => { goTitle(); camera(0, true); if (!window.__manual) requestAnimationFrame(frame); window.__ready = true; });
+window.__game = { startVs, duoTap, brag, endlessEnd, S, scene, cam, renderer, hand, get place() { return place; }, step, render: () => renderer.render(scene, cam), startDay, next, startEndless, startEnding, tap, save, goTitle, newJumper, byId, setPlace, get say() { return say; } };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

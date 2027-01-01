@@ -40,6 +40,7 @@
   <nav>
     <button id="go" class="big">출근하기</button>
     <div><button id="endless">무한 근무</button><button id="vs">둘이서<br>대결</button><button id="openAlbum">앨범<br><em id="cnt"></em></button></div>
+    <button id="inst" hidden>앱으로 설치</button>
   </nav>
 </section>
 
@@ -47,7 +48,7 @@
 
 <section id="report" class="screen" hidden><div class="slip"><div id="shot"></div><div class="body"><p id="stars"></p><h2 id="rHead"></h2><p id="rText"></p><p id="rTime"></p></div><div id="stampMark"></div></div><p class="next">눌러서 다음</p></section>
 
-<section id="result" class="screen dim" hidden><div class="paper"><small id="sDay"></small><h2 id="sHead"></h2><div id="sBody"></div><div id="sPics"></div><button id="sGo" class="big"></button><button id="sHome" class="ghost">처음으로</button></div></section>
+<section id="result" class="screen dim" hidden><div class="paper"><small id="sDay"></small><h2 id="sHead"></h2><div id="sBody"></div><div id="sPics"></div><button id="sGo" class="big"></button><button id="brag" class="ghost" hidden>기록 사진 만들기</button><button id="sHome" class="ghost">처음으로</button></div></section>
 
 <section id="album" class="screen solid" hidden><header><h2>명장면 앨범</h2><button id="aClose" class="ic" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="grid"></div></section>
 <section id="viewer" class="screen dim" hidden><div><canvas id="vc" width="720" height="860"></canvas><p><button id="vSave" class="big">사진 저장</button><button id="vClose" class="ghost light">닫기</button></p></div></section>

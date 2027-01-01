@@ -4,7 +4,7 @@ export const DAYS = [
   { place: 'city', who: ['influ', 'frog', 'office', 'rapper', 'granny'], memo: '오늘은 도심이야. 아래 보지 마.' },
   { place: 'sea', who: ['foreign', 'mute', 'propose', 'kid', 'boss'], memo: '바다다. 놀러 온 거 아니다.' },
   { place: 'park', who: ['robot', 'chicken', 'couple', 'frog', 'influ'], memo: '야간엔 뒷줄 손님이 떠들어. 앞 손님 말만 들어.' },
-  { place: 'haunted', who: ['sleep', 'ghost', 'insure', 'mute', 'propose'], memo: '안개 낀 날엔 이상한 손님이 와. 평소대로 해.' },
-  { place: 'volcano', who: ['stock', 'robot', 'chicken', 'rapper', 'ghost', 'foreign'], memo: '화산 지점이다. 줄은 아마 안 탈 거야.' },
-  { place: 'moon', who: ['couple', 'sleep', 'insure', 'stock', 'boss', 'ceo'], memo: '달 지점 오픈. 마지막 손님은 나야.' },
+  { place: 'haunted', who: ['sleep', 'ghost', 'fortune', 'insure', 'mute'], memo: '안개 낀 날엔 이상한 손님이 와. 평소대로 해.' },
+  { place: 'volcano', who: ['stock', 'student', 'robot', 'rapper', 'ghost', 'foreign'], memo: '화산 지점이다. 줄은 아마 안 탈 거야.' },
+  { place: 'moon', who: ['alien', 'couple', 'santa', 'chicken', 'boss', 'ceo'], memo: '달 지점 오픈. 마지막 손님은 나야.' },
 ];

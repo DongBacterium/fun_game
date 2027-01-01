@@ -51,6 +51,7 @@ class Face {
     for (const s of [-1, 1]) {
       const x = 128 + s * ex;
       if (L.bags) { g.strokeStyle = '#8d6a7c88'; arc(x, ey + 12, 24, .5, 2.64, 7); g.strokeStyle = dark; }
+      if (L.alien && !blink) { g.fillStyle = '#14121c'; g.beginPath(); g.ellipse(x, ey, mood === 'scream' ? 38 : 31, mood === 'scream' ? 46 : 38, -s * .45, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 8, ey - 14, 9, 0, 7); g.fill(); g.fillStyle = dark; continue; }
       if (mood === 'sleep' || blink || L.calm && mood !== 'scream') arc(x, ey - 4, 19, .25, 2.9);
       else if (mood === 'happy') arc(x, ey + 10, 19, 3.4, 6.02);
       else if (mood === 'scream' && !L.screen) {
@@ -112,9 +113,9 @@ export class Person {
     // 몸통
     const torso = at(cap(.27, .2, topM), 0, .9, 0); torso.scale.set(1, 1, .82); body.add(torso); this.torso = torso;
     if (L.belly) body.add(at(ball(.3, topM), 0, .78, .1));
-    if (L.dress) body.add(at(part(new T.CylinderGeometry(.24, .42, .85, 20), topM), 0, .48, 0));
+    if (L.dress) body.add(at(part(new T.CylinderGeometry(.24, .42, .85, 20), L.dressC ? toon(L.dressC) : topM), 0, .48, 0));
     if (L.vest) for (const s of [-1, 1]) body.add(at(part(new T.BoxGeometry(.07, .5, .05), toon('#fff36b'), 1), s * .13, .9, .22));
-    const waist = part(new T.TorusGeometry(.27, .045, 8, 24), toon(L.belt || '#f4b400')); waist.visible = !L.dress; waist.rotation.x = Math.PI / 2; waist.scale.y = .85; body.add(at(waist, 0, .66, 0));
+    const waist = part(new T.TorusGeometry(.27, .045, 8, 24), toon(L.belt || '#f4b400')); waist.visible = !L.dress || !!L.dressC; waist.rotation.x = Math.PI / 2; waist.scale.y = .85; body.add(at(waist, 0, .66, 0));
     if (L.tie) body.add(at(part(new T.ConeGeometry(.06, .34, 4), toon(L.tie), 1), 0, .92, L.belly ? .4 : .25));
     if (L.bow) for (const s of [-1, 1]) { const b = at(part(new T.ConeGeometry(.07, .12, 10), toon(L.bow), 1), s * .07, 1.1, .25); b.rotation.z = s * Math.PI / 2; body.add(b); }
     if (L.scarf) { const s = part(new T.TorusGeometry(.25, .07, 8, 24), toon(L.scarf)); s.rotation.set(1.2, .35, 0); body.add(at(s, 0, .98, 0)); }
@@ -143,6 +144,7 @@ export class Person {
       case 'messy': add(hairDome(hm, H * 1.06, 1.25, -.35), 0, hp, 0); for (let i = 0; i < 9; i++) { const a = i * .7 - 2.8, k = part(new T.ConeGeometry(.1, .24, 6), hm); k.position.set(Math.sin(a) * .34, hp + .3 + (i % 3) * .05, Math.cos(a) * .22 - .04); k.rotation.set(Math.cos(a) * .7, 0, -Math.sin(a) * 1.1); head.add(k); } break;
       case 'perm': for (let i = 0; i < 20; i++) { const a = i * 2.4, v = .15 + (i / 20) * .95, b = ball(.15, hm); b.position.set(Math.sin(a) * Math.sin(v * 1.35) * .41, hp + Math.cos(v * 1.35) * .42 + .02, Math.cos(a) * Math.sin(v * 1.35) * .36 - .1); head.add(b); } break;
       case 'curly': for (let i = 0; i < 16; i++) { const a = i * 2.4, v = .2 + (i / 16) * .9, b = ball(.13, hm); b.position.set(Math.sin(a) * Math.sin(v * 1.35) * .41, hp + Math.cos(v * 1.35) * .4, Math.cos(a) * Math.sin(v * 1.35) * .34 - .12); head.add(b); } break;
+      case 'bun': add(hairDome(hm, H * 1.07, 1.35, -.4), 0, hp, 0); add(ball(.16, hm), 0, hp + .5, -.08); { const pin = add(part(new T.CylinderGeometry(.025, .025, .6), toon('#ffcf33'), 1), 0, hp + .5, -.08); pin.rotation.z = 1.4; } break;
       case 'pony': add(hairDome(hm, H * 1.09, 1.35, -.42), 0, hp, 0); { const t = add(cap(.12, .36, hm), .1, hp + .1, -.48); t.rotation.x = .5; } break;
       case 'bob': { add(hairDome(hm, H * 1.1, 1.3, -.4), 0, hp, 0); const b = add(part(new T.CylinderGeometry(.46, .5, .42, 22, 1, true, 1.05, 4.2), toon(L.hairC, { side: T.DoubleSide })), 0, hp - .12, 0); b.children[0].visible = false; } break;
       case 'long': {
@@ -157,6 +159,9 @@ export class Person {
     }
     if (L.wig) { const w = new T.Group(); const wm = toon(L.wig); w.add(hairDome(wm, H * 1.1, 1.2, -.38)); const f = at(ball(.19, wm), .1, .33, .24); f.scale.set(1.7, .6, .8); w.add(f); add(w, 0, hp, 0); P.wig = w; }
     if (L.hood) { const hM = toon(L.hood); add(hairDome(hM, H * 1.16, 1.75, -.75), 0, hp, -.02); for (const s of [-1, 1]) { add(ball(.15, hM), s * .24, hp + .42, .1); add(ball(.1, toon('#fff'), 1), s * .24, hp + .46, .18); add(ball(.045, toon('#111'), 1), s * .24, hp + .47, .27); } }
+    if (L.beard3) { const b = new T.Group(), m = toon(L.beard3); for (let i = 0; i < 7; i++) { const a = (i - 3) * .42; b.add(at(ball(.15, m), Math.sin(a) * .36, -.17 - Math.cos(a) * .12, Math.cos(a) * .36)); } for (let i = 0; i < 3; i++) b.add(at(ball(.16, m), (i - 1) * .15, -.4 - (i === 1 ? .1 : 0), .3)); for (const k of [-1, 1]) { const t = at(ball(.1, m), k * .09, -.1, .45); t.scale.set(1.3, .7, .7); b.add(t); } add(b, 0, hy, 0); P.beard = b; }
+    if (L.santa) { const m = toon('#d5281f'), w = toon('#ffffff'); add(part(new T.ConeGeometry(.4, .6, 20), m), .04, hp + .58, -.06).rotation.z = -.2; const r = add(part(new T.TorusGeometry(.38, .085, 10, 26), w), 0, hp + .3, -.04); r.rotation.x = Math.PI / 2; add(ball(.12, w), .13, hp + .88, -.06); for (const k of [.66, .95]) body.add(at(ball(.06, w, 1), 0, k, .4)); }
+    if (L.pack) { body.add(at(part(new T.BoxGeometry(.44, .5, .24), toon(L.pack)), 0, .92, -.32)); }
     if (L.antennae) for (const s of [-1, 1]) { const a = add(part(new T.CylinderGeometry(.018, .018, .32), hm), s * .15, hp + .5, .1); a.rotation.z = -s * .4; add(ball(.055, hm), s * .22, hp + .66, .1); }
     if (L.hat) { const h = new T.Group(), m = toon(L.hat); h.add(part(new T.CylinderGeometry(.62, .62, .04, 26), m), at(part(new T.CylinderGeometry(.3, .36, .26, 22), m), 0, .14, 0), at(part(new T.CylinderGeometry(.345, .365, .07, 22), toon('#b5452e'), 1), 0, .06, 0)); add(h, 0, hp + .3, -.05).rotation.x = -.15; P.hat = h; }
     if (L.glasses) { const g = new T.Group(), m = toon('#1d1712'); for (const s of [-1, 1]) g.add(at(new T.Mesh(new T.TorusGeometry(.125, .019, 8, 22), m), s * .165, 0, 0)); g.add(new T.Mesh(new T.BoxGeometry(.1, .02, .02), m)); add(g, 0, hy + .07, .44); P.glasses = g; }
