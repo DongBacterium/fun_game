@@ -109,7 +109,7 @@ const Chars = (() => {
     chef: { name: '요리사 모자', need: 12, draw: () => { I.blob([[-44, -96], [-70, -128], [-40, -158], [0, -168], [40, -158], [70, -128], [44, -96]], '#fff'); I.rect(-44, -100, 88, 40, 6, '#fff'); } },
     wizard: { name: '마법사 모자', need: 18, draw: () => { I.poly([[-58, -58], [8, -176], [58, -58]], '#5b4bd6'); I.blob([[-96, -52], [0, -72], [96, -52], [0, -38]], '#5b4bd6'); I.text('★', -4, -96, 38, '#ffd23e'); } },
     duck: { name: '오리', need: 26, draw: t => I.at(0, -66 + sin(t * 4) * 2, () => { I.blob([[-44, 0], [-50, -26], [-16, -24], [-6, -58], [20, -66], [38, -46], [30, -20], [40, 0]], '#ffd23e'); I.oval(18, -48, 4, 5, I.INK, 0); I.poly([[34, -48], [60, -42], [36, -36]], '#ff8a3d', 5); }) },
-    crown: { name: '왕관', need: 48, draw: () => I.poly([[-50, -52], [-60, -112], [-28, -84], [0, -124], [28, -84], [60, -112], [50, -52]], '#ffc928') },
+    crown: { name: '왕관', need: 51, draw: () => I.poly([[-50, -52], [-60, -112], [-28, -84], [0, -124], [28, -84], [60, -112], [50, -52]], '#ffc928') },
   };
 
   // 겨드랑이가 들린 길쭉한 고양이. x,y = 겨드랑이
@@ -156,11 +156,11 @@ const Chars = (() => {
 
   // 이 게임의 전부: 고양이를 번쩍 들어 올리고 그 뒤에 숨는 포즈
   function blame(x, y, o = {}) {
-    const k = o.pop ?? 1, st = 1 + (1 - k) * -.35 + Math.sin(Math.min(1, k) * Math.PI) * .25, cy = y + 74 + (1 - Math.min(1, k)) * 110, t = o.t;
+    const k = o.pop ?? 1, st = 1 + (1 - k) * -.35 + Math.sin(Math.min(1, k) * Math.PI) * .25, cy = y + (o.lift || 0) + 74 + (1 - Math.min(1, k)) * 110, t = o.t;
     person(x, y, { shirt: o.shirt, hood: o.hood, hair: o.hair || 'messy', hc: o.hc, face: o.face || api.hf || 'innocent', look: o.hlook || [sin(t * 1.7) > 0 ? .9 : -.9, -.5], t, wear: o.hwear, torso: o.torso, hy: -14, tilt: -.05 });
     const sh = o.shirt || '#ffd23e', S = o.cs || 1.12;
     I.limb([[x - 80, y + 46], [x - 122, y + 108], [x - 62, cy + 20]], 36, sh); I.limb([[x + 80, y + 46], [x + 122, y + 108], [x + 62, cy + 20]], 36, sh);
-    if (api.sub) decoy(x, cy, api.sub, k); else catHeld(x, cy, { t, s: S, stretch: st, face: o.cface || api.cf || 'uk', prop: o.prop, pawR: o.pawR, pawL: o.pawL, wear: o.cwear, body: o.body, look: o.clook });
+    if (api.sub) decoy(x, cy, api.sub, k); else catHeld(x, cy, { t, s: S, stretch: st * (o.long || 1), face: o.cface || api.cf || 'uk', prop: o.prop, pawR: o.pawR, pawL: o.pawL, wear: o.cwear, body: o.body, look: o.clook });
     for (const s of [-1, 1]) I.at(x + s * 55, cy + 22, () => { I.blob([[-s * 20, -18], [s * 16, -20], [s * 22, 12], [-s * 4, 24], [-s * 26, 14]], SK, 6); I.line([[-s * 22, -4], [-s * 6, -2]], I.INK, 4); I.line([[-s * 24, 6], [-s * 8, 8]], I.INK, 4); });
   }
   const api = { recolor, person, face, catHeld, catSit, catHead, blame, arm, SK, CAT, CAT2, CREAM, force: null, sub: null, cf: null, hf: null, hat: null, HATS, decoy };

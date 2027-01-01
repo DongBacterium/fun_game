@@ -19,16 +19,16 @@ const Game = (() => {
   const speed = () => endless ? 1 + endless.n * .07 : save.hot ? 1.35 : 1;
   function load(i) {
     idx = i; sc = Scenes.list[i]; const keep = endless ? run.lives : 3, rev = endless && run.revived; S = newS(); run = newRun(); run.lives = keep; run.revived = rev; down = false;
-    run.dur = rnd(...sc.gap) * .8 + .6; $('iNo').textContent = endless ? `무한 발뺌 ${endless.n + 1}번째` : `${save.hot ? '매운맛 ' : ''}사건 ${i + 1}`; $('iTitle').textContent = sc.title; $('iText').textContent = sc.intro; const hw = sc.how || [['꾹 누르기', sc.verb], ['손 떼기', blameText() + '!']]; $('iHowA').textContent = hw[0][0]; $('iVerb').textContent = hw[0][1]; $('iHowB').textContent = hw[1][0]; $('iBlame').textContent = hw[1][1]; $('iPress').textContent = sc.quiz ? '눌러서 시작' : '꾹 눌러서 시작';
+    run.dur = rnd(...sc.gap) * .8 + .6; $('iNo').textContent = endless ? `무한 발뺌 ${endless.n + 1}번째` : `${save.hot ? '매운맛 ' : ''}사건 ${i + 1}`; $('iTitle').textContent = sc.title; $('iText').textContent = sc.intro; const hw = sc.how || [['꾹 누르기', sc.verb], ['손 떼기', blameText() + '!']]; $('iHowA').textContent = hw[0][0]; $('iVerb').textContent = hw[0][1]; $('iHowB').textContent = hw[1][0]; $('iBlame').textContent = hw[1][1]; $('iPress').textContent = sc.lift ? '톡톡 눌러서 시작' : sc.quiz ? '눌러서 시작' : '꾹 눌러서 시작';
     $('iTip').textContent = sc.tip || '';
-    $('goalName').textContent = sc.goal; $('padT').textContent = sc.verb; $('padS').textContent = sc.quiz ? '초록일 때 누르세요' : `떼면 "${blameText()}"`; hud(true); Snd.music(sc.music); Snd.hush(false); show('intro');
+    $('goalName').textContent = sc.goal; $('padT').textContent = sc.verb; $('padS').textContent = sc.padHint ? sc.padHint : sc.quiz ? '초록일 때 누르세요' : `떼면 "${blameText()}"`; hud(true); Snd.music(sc.music); Snd.hush(false); show('intro');
   }
-  let hl = -1, hp = '', pc = ''; function hud(force) { if (force || hl !== run.lives) { hl = run.lives; $('lives').innerHTML = [0, 1, 2].map(i => `<span class="${i < hl ? '' : 'off'}">${PAW('#ff9a3d')}</span>`).join(''); } const t = sc.fmt ? sc.fmt(run.p) : Math.floor(run.p * 100) + '%'; if (t !== hp || force) { hp = t; $('goalPct').textContent = t; $('goalBar').style.width = run.p * 100 + '%'; } $('goal').className = S.hold > 1.6 ? 'fast' : ''; const learn = !sc.quiz && idx === 0 && !endless && run.looks < 2, st = sc.quiz ? mode === 'play' && run.qs !== 'ask' ? 'warn' : '' : mode !== 'play' ? '' : S.state === 'look' ? 'warn' : S.chance ? 'luck' : learn && S.state === 'tell' && !run.fake && down ? 'off' : down ? 'on' : ''; if (st !== pc || force) { pc = st; $('pad').className = st; $('padT').textContent = st === 'off' ? '지금 손 떼!' : st === 'warn' && learn ? '누르지 마!' : sc.verb; } }
+  let hl = -1, hp = '', pc = ''; function hud(force) { if (force || hl !== run.lives) { hl = run.lives; $('lives').innerHTML = [0, 1, 2].map(i => `<span class="${i < hl ? '' : 'off'}">${PAW('#ff9a3d')}</span>`).join(''); } const t = sc.fmt ? sc.fmt(run.p) : Math.floor(run.p * 100) + '%'; if (t !== hp || force) { hp = t; $('goalPct').textContent = t; $('goalBar').style.width = run.p * 100 + '%'; } $('goal').className = S.hold > 1.6 ? 'fast' : ''; const learn = !sc.quiz && !sc.lift && idx === 0 && !endless && run.looks < 2, st = sc.lift ? mode === 'play' && S.lift > 70 ? 'off' : '' : sc.quiz ? mode === 'play' && run.qs !== 'ask' ? 'warn' : '' : mode !== 'play' ? '' : S.state === 'look' ? 'warn' : S.chance ? 'luck' : learn && S.state === 'tell' && !run.fake && down ? 'off' : down ? 'on' : ''; if (st !== pc || force) { pc = st; $('pad').className = st; $('padT').textContent = st === 'off' ? sc.lift ? '얼른 올려!' : '지금 손 떼!' : st === 'warn' && learn ? '누르지 마!' : sc.verb; } }
   const say = (txt, d = 1.3) => run.say = { txt, t: 0, d }, cap = (txt, d = 1.3, size = 78) => run.cap = { txt, t: 0, d, size }, VAR = ['고양이가 또 했어요', '이번에도 고양이가', '얘가 원래 이래요', '저는 말렸어요', '제가 봤어요. 얘예요'], float = (txt, x, y, c = '#ffd23e', size = 46) => run.floats.push({ txt, x, y, c, size, t: 0 });
 
   // ── 규칙 ──
   function enter(st, dur) { S.state = st; S.k = 0; run.el = 0; run.dur = dur; }
-  const rndStage = () => { let j; do j = Math.floor(Math.random() * Scenes.list.length); while (j === idx || Scenes.list[j].quiz); return j; };
+  const rndStage = () => { let j; do j = Math.floor(Math.random() * Scenes.list.length); while (j === idx || Scenes.list[j].quiz || Scenes.list[j].lift); return j; };
   const ease = () => (1 - .22 * run.p) / speed();
   const TH = ['또 나야?', '츄르 세 개다', '변호사 불러줘', '난 잤는데', '이 집 나간다', '증거 남긴다', '한숨만 나온다', '집사 잘못 골랐다', '나 어제 목욕했는데', '월급도 안 주면서', '녹음 중이다', '착한 내가 참는다', '이건 좀 심하다', '이모가 보고 싶다'];
   function toAway(quick) {
@@ -61,12 +61,23 @@ const Game = (() => {
     else if (run.qs === 'ok' && run.qt > 1.55) run.q >= sc.quiz.length ? (S.talk = false, win()) : ask();
     else if (run.qs === 'bad' && run.qt > 1.6) { S.caught = 0; run.lives <= 0 ? fail() : ask(); }
   }
+  // ── 버티기 무대: 톡톡 눌러 흘러내리는 고양이를 받쳐 든다 ──
+  const LOW = 165, TOP = -95;
+  function hoist(dt) {
+    S.open = 1; S.state = 'look'; S.pop = 1; run.qt = (run.qt || 0) + dt;
+    if (run.qs === 'bad') { S.lift = Math.min(300, S.lift + 620 * dt); if (run.qt > 1.6) { S.caught = 0; if (run.lives <= 0) return fail(); run.qs = null; } return; }
+    if (!run.qs) { run.qs = 'ask'; S.lift = -40; run.vy = 0; S.face = 'neutral'; run.calm = 0; Snd.hush(false); }
+    run.vy += (430 + 420 * run.p) * speed() * dt; S.lift += run.vy * dt; if (S.lift < TOP) { S.lift = TOP; run.vy = 190; run.calm = 0; float('콩!', -140, 330, '#fff', 60); Snd.play('hit'); }
+    run.p = Math.min(1, run.p + dt / sc.lift); hud(); const k = Math.min(sc.talks.length - 1, Math.floor(run.p * sc.talks.length)); if (k !== run.talk) { run.talk = k; say(sc.talks[k], 2.1); Snd.play('who'); }
+    if ((run.calm += dt) > 5) { run.calm = 0; run.perfect++; float('안정적인 자세!', -40, 330, '#ffd23e', 64); Snd.play('perfect'); }
+    if (S.lift > LOW) return miss(pick(sc.no)); if (run.p >= 1) { S.lift = 0; win(); }
+  }
   function gauge() {
     const g = I.g, x = -330, w = 660, y = Math.min(V.b - 74, 1006), z = Q.zone(run.q), m = x + w * Q.pos(); I.rect(x - 12, y - 32, w + 24, 64, 30, '#fff', 7); I.rect(x, y - 20, w, 40, 18, '#e83b3b', 0); I.rect(x + w * (run.zc - z / 2 - .05), y - 20, w * (z + .1), 40, 4, '#ffd23e', 0); I.rect(x + w * (run.zc - z / 2), y - 20, w * z, 40, 4, '#37c463', 0);
     I.poly([[m, y + 14], [m - 20, y - 50], [m + 20, y - 50]], '#1d1a24', 5, '#fff');
   }
   function press() {
-    Snd.init(); if (mode === 'title') { Snd.play('meow'); run.think = { txt: pick(TH), t: 0, d: 2 }; return; } if (mode === 'intro') { show('play'); run.started = true; } if (mode !== 'play') return; if (sc.quiz) { if (run.qs) answer(); return; } down = true; run.held = 0;
+    Snd.init(); if (mode === 'title') { Snd.play('meow'); run.think = { txt: pick(TH), t: 0, d: 2 }; return; } if (mode === 'intro') { show('play'); run.started = true; } if (mode !== 'play') return; if (sc.lift) { if (run.qs !== 'bad') { run.vy = Math.min(run.vy || 0, 0) * .3 - 205; Snd.play('pop'); } return; } if (sc.quiz) { if (run.qs) answer(); return; } down = true; run.held = 0;
   }
   function release() { if (!down) return; down = false; if (sc.chunk) run.p = Math.floor(run.p * sc.chunk + 1e-6) / sc.chunk; if (mode !== 'play') return; S.pop = 0; run.held = S.hold; S.hold = 0; run.clockRel = clock; Snd.play('pop'); run.burst = 1; const r = run.looks > 1 ? Math.random() : 0; Chars.cf = r < .5 ? null : r < .7 ? 'dead' : r < .87 ? 'smug' : 'shock'; Chars.hf = r > .3 && r < .6 ? 'limp' : null; }
 
@@ -77,7 +88,7 @@ const Game = (() => {
     if (mode === 'title' || mode === 'ending' || mode === 'maker') { S.hold = 0; return; }
     if (mode === 'why') { S.pop = 1; if (run.say) run.say.t = Math.min(run.say.t, .5); return; }
     if (!['play', 'caught', 'finale'].includes(mode)) return;
-    if (mode === 'play' && sc.quiz) return quiz(dt);
+    if (mode === 'play' && sc.lift) return hoist(dt); if (mode === 'play' && sc.quiz) return quiz(dt);
     run.el += dt; S.k = clamp(run.el / run.dur);
     if (mode === 'caught') { if (run.el > run.dur) { S.caught = 0; down = false; S.hold = 0; S.pop = 0; run.pat = 1; run.gone = 0; if (run.lives <= 0) return fail(); mode = 'play'; toAway(); } return; }
     if (mode === 'finale') {
@@ -112,7 +123,7 @@ const Game = (() => {
     if (endless) { endless.n++; if (endless.n > save.best) { save.best = endless.n; store(); } load(rndStage()); return; }
     const st = [1, run.caughtN === 0, run.perfect >= 2].map(Number), n = st.reduce((a, b) => a + b); save.stars[sc.id] = Math.max(save.stars[sc.id] || 0, n); store();
     $('rDate').textContent = new Date().toLocaleDateString('ko-KR') + ' 호외'; const w = run.why; $('rH').textContent = w.h; $('rS').textContent = w.s; $('rQ').textContent = w.q; const c0 = clipCount(); (save.clips[sc.id] = save.clips[sc.id] || [])[run.whyI] = 1; const c1 = clipCount(), hat = Object.values(Chars.HATS).find(h => h.need > c0 && h.need <= c1); $('rNew').textContent = hat ? `꾸미기 "${hat.name}" 열림! 사건 기록에서 입혀 보세요` : c1 > c0 ? `새 기사 스크랩! ${c1}/${Scenes.list.length * 3}` : ''; store(); $('rPic').getContext('2d').drawImage(shot, 0, 0);
-    $('rStars').innerHTML = [['발뺌 성공', st[0]], ['한 번도 안 걸림', st[1]], [`${sc.quiz ? '완벽한 표정' : '칼발뺌'} ${Math.min(2, run.perfect)}/2`, st[2]]].map(([a, b]) => `<div class="${b ? '' : 'off'}">${PAW(b ? '#e83b3b' : '#bbb')}<br>${a}</div>`).join('');
+    $('rStars').innerHTML = [['발뺌 성공', st[0]], ['한 번도 안 걸림', st[1]], [`${sc.lift ? '안정적인 자세' : sc.quiz ? '완벽한 표정' : '칼발뺌'} ${Math.min(2, run.perfect)}/2`, st[2]]].map(([a, b]) => `<div class="${b ? '' : 'off'}">${PAW(b ? '#e83b3b' : '#bbb')}<br>${a}</div>`).join('');
     $('bNext').textContent = idx + 1 < Scenes.list.length ? '다음 사고' : '그 후 이야기'; show('result'); Snd.play('paper'); setTimeout(() => Snd.play('win'), 350);
   }
   const EXC = ['방금 건 고양이가 눌렀어요', '렉이었어요. 고양이가 공유기 밟음', '손이 아니라 꼬리였어요', '제 폰인데 고양이가 했어요'];
@@ -139,7 +150,7 @@ const Game = (() => {
   function overlay(act) {
     const g = I.g; if (S.caught) { g.globalAlpha = .18; I.flat(V.l, V.t, V.r - V.l, V.b - V.t, '#ff0000'); g.globalAlpha = 1; }
     if (mode === 'play' && sc.quiz && run.qs === 'ask') gauge();
-    if (mode === 'play' && !sc.quiz && !run.gone && !act && !sc.flip | 0 && run.pat < .98) { const x = -330, y = 690; I.rect(x - 19, y - 130, 38, 190, 16, '#fff'); const h = 176 * run.pat; I.rect(x - 12, y + 53 - h, 24, h, 10, run.pat < .3 ? '#e83b3b' : '#ff9a3d', 0); I.text('인내심', x + 6, y + 88, 28, '#fff', { stroke: I.INK, sw: 8 }); }
+    if (mode === 'play' && !sc.quiz && !sc.lift && !run.gone && !act && !sc.flip | 0 && run.pat < .98) { const x = -330, y = 690; I.rect(x - 19, y - 130, 38, 190, 16, '#fff'); const h = 176 * run.pat; I.rect(x - 12, y + 53 - h, 24, h, 10, run.pat < .3 ? '#e83b3b' : '#ff9a3d', 0); I.text('인내심', x + 6, y + 88, 28, '#fff', { stroke: I.INK, sw: 8 }); }
     if (S.state === 'tell' && mode === 'play' && Math.floor(S.t * 10) % 2) I.text('!', -330, 250, 150, '#e83b3b', { stroke: '#fff', sw: 18 });
     if (run.think && act && sc.cat && !run.gone && mode === 'play') { const q = run.think, e = Math.min(1, q.t * 7), w = Math.max(150, q.txt.length * 25 + 40), x = sc.cat[0] + 34; g.globalAlpha = Math.min(1, (q.d - q.t) * 4); I.oval(x - 6, sc.cat[1] - 252, 8, 7, '#fff', 4); I.oval(x + 4, sc.cat[1] - 272, 12, 10, '#fff', 4); I.at(Math.max(x + 20, -366 + w / 2), sc.cat[1] - 316, () => { I.rect(-w / 2, -28, w, 54, 26, '#fff', 5); I.text(q.txt, 0, 1, 27); }, { s: .5 + .5 * e }); g.globalAlpha = 1; }
     if (S.chance && mode === 'play') { g.globalAlpha = .5 + .3 * Math.sin(S.t * 18); g.lineWidth = 22; g.strokeStyle = '#57e06a'; g.strokeRect(V.l + 8, V.t + 8, V.r - V.l - 16, V.b - V.t - 16); g.globalAlpha = 1; }
@@ -170,7 +181,7 @@ const Game = (() => {
   const SUBS = ['현장에서 주황색 털 3가닥 발견', '주인 "나는 정말 몰랐다"', '목격자 "꼬리를 똑똑히 봤다"', '전문가 "고양이라면 가능하다"', '고양이 측 "변호사와 말하라냥"', '발 도장 대조 결과 99.9% 일치', '이웃 주민 "평소엔 조용한 고양이"'];
   let mk = { i: 0, s: 0 };
   function maker() { show('maker'); stage(); preview(); }
-  function stage() { const c = Scenes.list.filter(s => !s.flip && !s.quiz); sc = c[mk.i % c.length]; S = newS(); run = newRun(); S.state = 'look'; S.open = 1; S.face = 'believe'; run.p = 1; Chars.cf = Chars.hf = null; snap(); }
+  function stage() { const c = Scenes.list.filter(s => !s.flip && !s.quiz && !s.lift); sc = c[mk.i % c.length]; S = newS(); run = newRun(); S.state = 'look'; S.open = 1; S.face = 'believe'; run.p = 1; Chars.cf = Chars.hf = null; snap(); }
   function preview() { const t = $('mText').value.trim() || $('mText').placeholder, n = $('mName').value.trim() || $('mName').placeholder; Paper.draw($('mPic'), { h: `"${t}" 범인은 고양이`, s: SUBS[mk.s % SUBS.length], q: `"제가 안 그랬어요. 고양이가 했어요" ${n}`, photo: shot }); }
   const sent = { shared: '보냈어요', saved: '사진으로 저장했어요', fail: '저장 실패. 고양이가…', cancel: '' };
   async function out(btn, cv, text) { const t = btn.textContent, r = sent[await Paper.send(cv, text)]; if (!r) return; btn.textContent = r; setTimeout(() => btn.textContent = t, 1700); }
@@ -186,7 +197,7 @@ const Game = (() => {
   const start = () => { endless = null; let i = Scenes.list.findIndex(s => !save.stars[s.id]); load(i < 0 ? 0 : i); }, next = () => idx + 1 < Scenes.list.length ? load(idx + 1) : ending();
   on('bStart', start); on('bNext', next); on('bAgain', () => load(idx)); on('bRetry', () => { if (endless) { endless = { n: 0 }; run.lives = 3; run.revived = false; load(rndStage()); } else load(idx); });
   on('bEndless', () => { endless = { n: 0 }; run = newRun(); load(rndStage()); }); on('bMute', mute); on('bMute2', mute); on('bPause', pause);
-  on('bResume', () => { show('play'); if (!sc.quiz) toAway(); }); on('bRevive', () => { run.revived = true; run.lives = 1; S.caught = 0; show('play'); hud(true); if (sc.quiz) { run.qs = null; return; } toAway(); S.pop = 0; Snd.play('meow'); });
+  on('bResume', () => { show('play'); if (!sc.quiz && !sc.lift) toAway(); }); on('bRevive', () => { run.revived = true; run.lives = 1; S.caught = 0; show('play'); hud(true); if (sc.quiz || sc.lift) { run.qs = null; return; } toAway(); S.pop = 0; Snd.play('meow'); });
   on('bList', () => { $('grid').innerHTML = ''; Scenes.list.forEach((s, i) => { const b = document.createElement('button'), n = save.stars[s.id] || 0; b.style.background = s.color; b.disabled = !unlocked(i); b.innerHTML = `<span></span><div class="paws">${[0, 1, 2].map(k => `<i class="${k < n ? '' : 'off'}">${PAW('#ffd23e')}</i>`).join('')}</div>`; b.firstChild.textContent = b.disabled ? '???' : s.title; b.onclick = () => { Snd.play('pop'); load(i); }; $('grid').append(b); }); $('bHot').hidden = !Scenes.list.every(s => save.stars[s.id]); $('bHot').textContent = save.hot ? '순한맛으로 돌아가기' : '매운맛 켜기 (눈치가 빨라져요)'; let cn = 0; $('clips').innerHTML = ''; Scenes.list.forEach((s, i) => s.why.forEach((w, k) => { const d = document.createElement('div'), got = save.clips[s.id] && save.clips[s.id][k]; cn += got ? 1 : 0; if (!unlocked(i)) return; d.className = got ? '' : 'no'; d.textContent = got ? w.h : `${s.title}: 아직 못 쓴 기사`; $('clips').append(d); })); $('clipN').textContent = `${cn}/${Scenes.list.length * 3}`; hats(); show('list'); });
   on('bShare', e => { const c = document.createElement('canvas'), w = run.why; Paper.draw(c, { h: w.h, s: w.s, q: w.q, photo: shot }); out(e.target, c, shareText()); });
   on('bHot', e => { save.hot = !save.hot; store(); e.target.textContent = save.hot ? '순한맛으로 돌아가기' : '매운맛 켜기 (눈치가 빨라져요)'; });

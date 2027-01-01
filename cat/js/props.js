@@ -38,6 +38,7 @@ const Scenes = { list: [], add(s) { this.list.push({ obs() { }, cat: null, idle:
   ono    : 사고 칠 때 튀어나오는 의성어들,  onoAt : 그 위치 [x, y]
   tip    : 시작 카드에 적는 요령
   quiz   : 있으면 타이밍 무대가 된다. [{q: 질문, a: 대답}]  (how: 시작 카드 두 칸)
+  lift   : 있으면 이 초 동안 고양이를 떨어뜨리지 않고 들고 버티는 무대,  talks : 그동안 나오는 말
   signal : 예고 소리 함수 이름과 간격
   ask/ok/no : 목격자 대사 (추궁 / 납득 / 현행범)
   why    : [{a: 핑계 선택지, r: 목격자 반응, h: 신문 제목, s: 부제, q: 인용}] 세 개
