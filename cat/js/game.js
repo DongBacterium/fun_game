@@ -9,7 +9,7 @@ const Game = (() => {
 
   let mode = 'title', sc = Scenes.list[0], idx = 0, S, run, down = false, W = 0, H = 0, dpr = 1, last = 0, clock = 0, endless = null, V = { l: -380, r: 380, t: 0, b: 1040, s: 1 };
   const newS = () => ({ state: 'away', k: 0, t: 0, open: 0, hold: 0, pop: 1, face: 'neutral', caught: 0 });
-  const newRun = () => ({ p: 0, lives: 3, dur: 2.2, el: 0, pat: 1, gone: 0, perfect: 0, caughtN: 0, looks: 0, luck: 0, think: null, held: 0, say: null, cap: null, shake: 0, floats: [], sfx: 0, sig: 0, idle: 0, started: false, revived: false, asked: false, replied: false, dbl: false, zoom: 0 });
+  const newRun = () => ({ p: 0, lives: 3, dur: 2.2, el: 0, pat: 1, gone: 0, perfect: 0, caughtN: 0, looks: 0, luck: 0, onos: [], think: null, held: 0, say: null, cap: null, shake: 0, floats: [], sfx: 0, sig: 0, idle: 0, started: false, revived: false, asked: false, replied: false, dbl: false, zoom: 0 });
   S = newS(); run = newRun();
 
   // ── 화면 전환 ──
@@ -36,10 +36,11 @@ const Game = (() => {
     if (!quick && Math.random() < .5) run.think = { txt: pick(TH), t: 0, d: 2.3 }; run.dbl = !!quick; S.face = 'neutral'; Snd.hush(false); }
   function look() {
     run.noisy = false; run.luckySub = false;     enter('look', rnd(...sc.look) + .35); S.face = 'suspicious'; run.asked = run.replied = false; run.looks++; Snd.hush(true); Snd.play('door');
-    if (!down && run.clockRel != null && clock - run.clockRel < .38 && run.held > .5) { run.perfect++; run.p = Math.min(.999, run.p + .035); float('칼발뺌!', -60, 330, '#ffd23e', 84); Snd.play('perfect'); run.shake = .25; }
+    if (!down && run.clockRel != null && clock - run.clockRel < .38 && run.held > .5) { run.perfect++; run.p = Math.min(.999, run.p + .035); float('칼발뺌!', -60, 330, '#ffd23e', 84); Snd.play('perfect'); buzz(25); run.shake = .25; }
   }
+  const buzz = p => { try { if (!Snd.muted) navigator.vibrate?.(p); } catch (e) { } };
   function caught(why) {
-    S.chance = false; S.face = 'angry'; S.caught = 1; S.open = 1; S.state = 'look'; run.caughtN++; run.lives--; run.shake = .7; run.cap = null; say(why ? sc.flip ? '집사는 어디 갔어?!' : `그건 ${run.sub}${run.sub === '베개' ? '잖아' : run.sub === '식빵' ? '이잖아' : '잖아'}!!` : pick(sc.no), 2); cap(pick(['아.', '그게 아니라…', '잠깐만요', '억울합니다']), 1.7, 70); Snd.hush(true); Snd.play('caught'); enter('look', 1.75); mode = 'caught'; hud(true);
+    S.chance = false; S.face = 'angry'; S.caught = 1; S.open = 1; S.state = 'look'; run.caughtN++; run.lives--; run.shake = .7; run.cap = null; say(why ? sc.flip ? '집사는 어디 갔어?!' : `그건 ${run.sub}${run.sub === '베개' ? '잖아' : run.sub === '식빵' ? '이잖아' : '잖아'}!!` : pick(sc.no), 2); cap(pick(['아.', '그게 아니라…', '잠깐만요', '억울합니다']), 1.7, 70); Snd.hush(true); Snd.play('caught'); enter('look', 1.75); buzz([60, 40, 120]); mode = 'caught'; hud(true);
   }
   function win() { show('finale'); run.gone = 0; S.chance = false; run.floats = []; run.think = null; down = false; S.hold = 0; run.p = 1; S.pop = 0; enter('look', 3.3); S.face = 'shock'; run.asked = run.replied = false; hud(true); Snd.hush(true); Snd.play('sting'); run.shake = .4; }
   function askWhy() { S.face = 'suspicious'; run.cap = null; say(pick(['…왜 그랬대?', '고양이가? 왜?', '이유가 뭐래?']), 9); Snd.play('who'); show('why'); $('whyQ').textContent = `${sc.flip ? '집사' : '고양이'}가 왜 그랬냐면요…`; $('whyB').innerHTML = ''; sc.why.forEach((w, i) => { const b = document.createElement('button'); b.textContent = `"${w.a}"`; b.onclick = () => choose(i); $('whyB').append(b); }); }
@@ -51,7 +52,7 @@ const Game = (() => {
 
   function update(dt) {
     clock += dt; S.t += dt; S.pop = Math.min(1, S.pop + dt / .16); run.shake = Math.max(0, run.shake - dt);
-    const looking = S.state === 'look'; S.open = clamp(S.open + (looking ? dt / .09 : -dt / .16));
+    run.onos = run.onos.filter(o => (o.t += dt) < .6); const looking = S.state === 'look'; S.open = clamp(S.open + (looking ? dt / .09 : -dt / .16));
     for (const q of ['say', 'cap', 'think']) if (run[q] && (run[q].t += dt) > run[q].d) run[q] = null; run.floats = run.floats.filter(f => (f.t += dt / (f.d || 1)) < 1);
     if (mode === 'title' || mode === 'ending') { S.hold = 0; return; }
     if (mode === 'why') { S.pop = 1; if (run.say) run.say.t = Math.min(run.say.t, .5); return; }
@@ -66,7 +67,7 @@ const Game = (() => {
     }
     if (down) { // 사고 치는 중
       S.hold += dt; const m = 1 + clamp(S.hold / 2.4) * 1.25; run.p += dt / sc.time * m * (endless ? 1.9 : 1) * (S.chance ? 1.7 : 1); run.pat = clamp(run.pat + dt / 1.7);
-      if ((run.sfx -= dt) <= 0) { run.sfx = sc.every / (.75 + m * .25); Snd.play(sc.sfx, S.hold); }
+      if ((run.sfx -= dt) <= 0) { run.sfx = sc.every / (.75 + m * .25); Snd.play(sc.sfx, S.hold); if (clock - (run.onoT || 0) > .24) { run.onoT = clock; run.onos.push({ w: pick(sc.ono), x: sc.onoAt[0] + rnd(-95, 95), y: sc.onoAt[1] + rnd(-60, 50), r: rnd(-.3, .3), s: 30 + m * 13, t: 0 }); } }
       if (sc.loud && S.hold > sc.loud && S.state === 'away' && !S.chance && !run.dbl) { S.k = 1; run.noisy = true; float('뿌아아앙!', 60, 560, '#d9f26a', 96); }
       if (run.p >= 1) { if (endless) { S.open = 1; } return win(); }
     } else if (!run.gone) { run.pat -= dt / (sc.pat || PAT) * (looking ? .45 : 1); if (run.pat <= 0) { run.pat = 0; run.gone = GONE; run.sub = pick(['무', '베개', '식빵']); S.pop = 0; Snd.play('hiss'); float(sc.flip ? '김집사 탈주!' : '억울이 탈주!', -40, 420, '#ff9a3d', 66); } }
@@ -119,6 +120,7 @@ const Game = (() => {
     if (S.state === 'tell' && mode === 'play' && Math.floor(S.t * 10) % 2) I.text('!', -330, 250, 150, '#e83b3b', { stroke: '#fff', sw: 18 });
     if (run.think && act && sc.cat && !run.gone && mode === 'play') { const q = run.think, e = Math.min(1, q.t * 7), w = Math.max(150, q.txt.length * 25 + 40), x = sc.cat[0] + 34; g.globalAlpha = Math.min(1, (q.d - q.t) * 4); I.oval(x - 6, sc.cat[1] - 252, 8, 7, '#fff', 4); I.oval(x + 4, sc.cat[1] - 272, 12, 10, '#fff', 4); I.at(Math.max(x + 20, -366 + w / 2), sc.cat[1] - 316, () => { I.rect(-w / 2, -28, w, 54, 26, '#fff', 5); I.text(q.txt, 0, 1, 27); }, { s: .5 + .5 * e }); g.globalAlpha = 1; }
     if (S.chance && mode === 'play') { g.globalAlpha = .5 + .3 * Math.sin(S.t * 18); g.lineWidth = 22; g.strokeStyle = '#57e06a'; g.strokeRect(V.l + 8, V.t + 8, V.r - V.l - 16, V.b - V.t - 16); g.globalAlpha = 1; }
+    for (const o of run.onos) { const e = Math.min(1, o.t * 12); g.globalAlpha = o.t > .4 ? (.6 - o.t) / .2 : 1; I.text(o.w, o.x, o.y - o.t * 90, o.s * (.5 + .5 * e), '#fff', { stroke: I.INK, sw: 10, rot: o.r }); g.globalAlpha = 1; }
     for (const f of run.floats) { const k = f.t, e = Math.min(1, k * 8); g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; I.text(f.txt, f.x, f.y - k * 40, Math.min(f.size, 700 / (f.txt.length * .8)) * (1.5 - .5 * e), f.c, { stroke: I.INK, sw: 13, rot: -.05 }); g.globalAlpha = 1; }
     if (run.say) { const e = Math.min(1, run.say.t * 9); const land = W > H, yy = land ? V.t + 66 / V.s + 84 : 128, L = sc.bx ? -1 : 1; Props.bubble(L * (land ? -110 : 30), yy, run.say.txt, { tx: L * 120, dx: L * (land ? 60 : 20), size: fit(run.say.txt, 46, 620), s: .6 + .4 * e + Math.sin(e * 3.14) * .12 }); }
     if (run.cap) { const e = Math.min(1, run.cap.t * 9), sz = fit(run.cap.txt, run.cap.size, 720); I.text(run.cap.txt, 0, Math.min(V.b - 70, 985), sz * (1.7 - .7 * e), '#fff', { stroke: I.INK, sw: sz * .24, font: "'Black Han Sans'" }); }
@@ -146,7 +148,7 @@ const Game = (() => {
   const mute = () => { Snd.init(); Snd.mute(!Snd.muted); save.muted = Snd.muted; store(); labels(); };
   const on = (id, f) => $(id).addEventListener('click', e => { Snd.init(); Snd.play('pop'); f(e); });
   const pause = () => { if (mode !== 'play') return; down = false; S.hold = 0; show('pause'); Snd.hush(true); };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); }); addEventListener('pointerup', release); addEventListener('pointercancel', release); addEventListener('blur', () => { release(); pause(); });
+  let pid = -1; cv.addEventListener('pointerdown', e => { e.preventDefault(); if (down) return; pid = e.pointerId; press(); }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === pid) release(); }); addEventListener('blur', () => { release(); pause(); });
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); pause(); } Snd.suspend(document.hidden); });
   addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space' && mode !== 'title') e.preventDefault(); return; } if (e.code === 'Escape') return mode === 'play' ? pause() : 0; if (e.code !== 'Space' && e.code !== 'Enter') return; if (document.activeElement && document.activeElement.tagName === 'BUTTON' && !['play', 'intro'].includes(mode)) return; e.preventDefault(); document.activeElement?.blur?.(); if (mode === 'title') { Snd.init(); start(); } else if (mode === 'result') next(); else if (mode === 'pause') $('bResume').click(); else press(); });
   addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') release(); });

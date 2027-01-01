@@ -35,6 +35,7 @@ const Scenes = { list: [], add(s) { this.list.push({ obs() { }, cat: null, idle:
   sfx    : 사고 칠 때 소리, every: 몇 초마다
   loud   : 이 초보다 오래 누르면 소리가 커져 바로 예고가 뜬다
   chance : 기회 이벤트 문구 (잠깐 아무도 안 보고 속도가 두 배)
+  ono    : 사고 칠 때 튀어나오는 의성어들,  onoAt : 그 위치 [x, y]
   tip    : 시작 카드에 적는 요령
   signal : 예고 소리 함수 이름과 간격
   ask/ok/no : 목격자 대사 (추궁 / 납득 / 현행범)
