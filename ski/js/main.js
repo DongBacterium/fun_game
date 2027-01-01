@@ -107,10 +107,10 @@ function verdict(c) {
   $('vwhy').textContent = [`기본 ${V.f}`, ...c.why].join('  ') + (c.tip ? '  (미리 소리쳤으면 이겼어요)' : ''); $('vstamp').textContent = c.guilty ? (c.f === 100 ? '전부 내 탓' : '내 잘못') : c.f === 0 ? '무과실' : '승소'; el.dataset.win = c.guilty ? '' : '1'; $('vres').textContent = c.guilty ? (c.mental > 0 ? `멘탈 -1, 남은 멘탈 ${c.mental}` : '멘탈이 다 나갔습니다') : `멘탈 그대로, 합의금 +${fmt(c.pay)}점`;
   el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); hearts(); setTimeout(() => sfx.gavel(!c.guilty), 180);
 }
-function skip() { if (crash?.shown && crash.t > 1.5) crash.t = 99; }
+function skip() { if (crash?.shown && crash.t > 1.7) crash.t = 99; }
 function revive() {
   const me = view.me, P = me?.P[2]; if (P) { const s = -P.z; sim.p.s = Math.max(sim.p.s - 4, Math.min(s, FINISH + 40)); sim.p.x = Math.max(-9.5, Math.min(9.5, P.x - cx(sim.p.s))); sim.p.v = 9; }
-  view.dolls = view.dolls.filter(d => d !== me); view.me = null; view.tPts = []; $('verdict').hidden = true; document.body.classList.remove('crash'); crash = null; slow = 1; song.duck = 1; sim.resume(); if (sim.mode === 'run') { sfx.tap(); const n = sim.log.length; setTimeout(() => mode === 'run' && !crash && chat(pick(CRASH_CHAT[Math.min(2, n - 1)])), 700); }
+  view.dolls = view.dolls.filter(d => d !== me); view.me = null; view.tPts = []; $('verdict').hidden = true; view.card = false; document.body.classList.remove('crash'); crash = null; slow = 1; song.duck = 1; sim.resume(); if (sim.mode === 'run') { sfx.tap(); const n = sim.log.length; setTimeout(() => mode === 'run' && !crash && chat(pick(CRASH_CHAT[Math.min(2, n - 1)])), 700); }
 }
 function report() {
   reported = true; const id = sim.ending, E = ENDINGS[id], sc = Math.round(sim.score), rec = sc > save.best; if (rec) save.best = sc; store(); $('sec').className = '';
@@ -158,7 +158,7 @@ function openBook(tab) {
   sfx.tap(); const L = $('list'); L.textContent = ''; $('tabv').setAttribute('aria-pressed', tab === 'v'); $('tabe').setAttribute('aria-pressed', tab === 'e');
   const row = (name, text, right, known) => { const li = document.createElement('li'); li.className = known ? '' : 'un'; const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'), r = document.createElement('em'); b.textContent = known ? name : '???'; p.textContent = text; r.textContent = right; d.append(b, p); li.append(d, r); L.append(li); };
   if (tab === 'v') for (const k of ORDER) { const m = save.met[k], V = VILLAINS[k]; row(V.name, m ? V.tip : '아직 못 만났습니다.', m ? (m.hit ? `최저 과실 ${m.lo}` : '충돌 없음') : '', !!m); }
-  else for (const k of ENDING_ORDER) { const n = save.ends[k], E = ENDINGS[k]; row(E.name, n ? E.line : k === 'stop' ? '베이스에서 이걸 해내는 초보는 거의 없습니다.' : '아직 못 본 결말입니다.', n ? `${n}회` : '', !!n); }
+  else for (const k of ENDING_ORDER) { const n = save.ends[k], E = ENDINGS[k]; row(E.name, n ? E.line : k === 'stop' ? '베이스에서 쉬지 않고 좌우로 꺾으면 어떻게 될까요?' : '아직 못 본 결말입니다.', n ? `${n}회` : '', !!n); }
   $('book').hidden = false; L.scrollTop = 0; $('bclose').focus({ preventScroll: true });
 }
 const closeBook = () => { $('book').hidden = true; }; $('bclose').onclick = closeBook; $('bookb').onclick = () => openBook('v'); $('endb').onclick = () => openBook('e'); $('tabv').onclick = () => openBook('v'); $('tabe').onclick = () => openBook('e'); $('rbook').onclick = () => openBook('e');
@@ -175,7 +175,7 @@ function loop(t) {
   if (!window.__bot && mode === 'run') { frames++; if (raw > 24) slowFrames++; if (frames >= 90) { if (slowFrames > 45 && view.ratio > .7) { view.ratio = Math.max(.7, view.ratio * .78); view.resize(); } else if (slowFrames > 60 && view.R.shadowMap.enabled) { view.R.shadowMap.enabled = false; view.world.sun.castShadow = false; } frames = slowFrames = 0; } }
 }
 function update(real) {
-  if (crash) { crash.t += real; if (!crash.gawk && crash.t > .75) { crash.gawk = true; gawkSay(LIFT_OUCH); } slow = crash.t < .6 ? .2 : Math.min(1, slow + real * 2.5); if (!crash.shown && crash.t > 1) { crash.shown = true; verdict(crash); } if (crash.t > 4.6) revive(); }
+  if (crash) { crash.t += real; if (!crash.gawk && crash.t > .75) { crash.gawk = true; gawkSay(LIFT_OUCH); } slow = crash.t < .6 ? .2 : Math.min(1, slow + real * 2.5); if (!crash.shown && crash.t > 1.3) { crash.shown = true; view.card = true; verdict(crash); } if (crash.t > 5.2) revive(); }
   else if (mode === 'end') { endT += real; slow = endT < .5 ? slow : Math.min(1, slow + real * 2); if (!reported && endT > (sim.ending === 'road' ? 4 : 3.2)) report(); }
   const dt = real * slow;
   if (mode === 'run') {

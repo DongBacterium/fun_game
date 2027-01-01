@@ -203,7 +203,7 @@ export class Sim {
     const turn = Math.min(1, Math.abs(p.vx) / 11);
     if (base) {
       // 평지: 직진하면 거의 안 줄고, 지그재그로 타면 눈에 띄게 준다
-      p.v -= (0.5 + Math.abs(p.vx) * 0.55) * dt;
+      p.v -= (0.5 + Math.abs(p.vx) * 0.26) * dt;
     } else if (onSnow) {
       const top = S.vmax * (slopeAt(p.s) / 0.3 * 0.25 + 0.75) * (1 - 0.3 * turn);
       p.v += clamp(top - p.v, -9 * dt, 4.2 * dt);
@@ -215,7 +215,7 @@ export class Sim {
     if (Math.abs(p.x) > w && p.s < FINISH + 70) { p.x = Math.sign(p.x) * w; if (Math.abs(p.vx) > 4) this.emit('net', { side: Math.sign(p.x) }); p.vx *= -0.55; p.v *= 0.93; }
     this.score += p.v * dt * 0.6;
     if (base) {
-      if (p.v < 2.2 && p.s < TARGET_S - 2) return this.finish('stop');
+      if (p.v < 2.2) return this.finish('stop');
       if (p.s > TARGET_S - 2 && p.s < TARGET_S + 3) { const k = TARGET_X.findIndex(x => Math.abs(x - p.x) < 2.9); if (k >= 0) return this.finish(this.order ? this.order[k] : TARGETS[k]); }
       if (p.s > TARGET_S + 30) return this.finish('road');
     }
