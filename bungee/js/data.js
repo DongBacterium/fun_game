@@ -168,5 +168,5 @@ export function makeEndless(n, rnd) {
   }
   const seeds = []; for (let y = H - 8; y > 10; y -= 6) seeds.push([(rnd() * 2 - 1) * 4, y]);
   return { c: Math.floor(n / 4) % 6, food, guest: pick(Object.keys(GUESTS).slice(0, 7)), H, dips, bowls, hz, seeds,
-    noodle: n < 5 ? 'ramen' : pick(['ramen', 'ramen', 'jjol', 'udon']), time: 24 - hard * 8 };
+    noodle: n < 5 ? 'ramen' : pick(['ramen', 'ramen', 'jjol', 'udon']), time: 18 - hard * 7 };
 }
