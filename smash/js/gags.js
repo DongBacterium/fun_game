@@ -27,6 +27,7 @@ export const STICKERS = {
   seed: ['터보', '해바라기씨 부스터', '햄스터에게 해바라기씨를 준다', '#2b2622'],
   cash: ['파산', '수리비 1억', '수리비 1억 원을 넘긴다', '#b5202d'],
   newpc: ['새거', '택배 왔습니다', '새 컴퓨터를 받는다', '#2f7de0'],
+  rush: ['60초', '퇴근 직전의 분노', '1분 도전을 끝까지 한다', '#e0452b'],
   blackhole: ['끝', '사건의 지평선', '블랙홀을 얻어서 쓴다', '#17100c'],
 };
 const KEY = 'smash.v1'; let save = {}; try { save = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
@@ -49,14 +50,14 @@ const RANK = [[0, '그냥 구경한 사람'], [2e5, '소심한 꿀밤형'], [2e6
 export const rank = n => RANK.filter(r => n >= r[0]).pop()[1];
 const HAM = ['“제 월세보다 비싸네요.”', '“이 정도면 그냥 새로 사세요. 저 이사 가게.”', '“청테이프 값은 안 받을게요. 정들었으니까.”', '“할부로 하시겠어요? 쳇바퀴 440년 무이자요.”'];
 function close() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
-export function openReceipt({ onNew, pcName, nextName }) {
+export function openReceipt({ onNew, pcName, nextName, rush, again }) {
   const m = $('#modal'), L = Object.entries(lines).sort((a, b) => b[1].sum - a[1].sum), top = L.slice(0, 9), rest = L.slice(9), vat = total; store(); sfx.cash();
-  m.innerHTML = `<div class="receipt" role="dialog" aria-label="수리비 영수증"><h2>수리비 영수증</h2><p class="c">${pcName}</p><p class="c">${new Date().toLocaleString('ko-KR')}</p>
+  m.innerHTML = `<div class="receipt" role="dialog" aria-label="수리비 영수증"><h2>수리비 영수증</h2><p class="c">${pcName}${rush ? ' · 1분 도전' : ''}</p><p class="c">${new Date().toLocaleString('ko-KR')}</p>
   <ul>${top.map(([k, v]) => `<li><span>${k} ×${v.n}</span><span>${won(v.sum)}</span></li>`).join('') || '<li><span>아직 멀쩡함</span><span>0원</span></li>'}${rest.length ? `<li><span>그 밖의 ${rest.length}건</span><span>${won(rest.reduce((a, r) => a + r[1].sum, 0))}</span></li>` : ''}<li><span>햄스터 위로금</span><span>해바라기씨 ${Math.max(1, Math.round(total / 3e6))}알</span></li></ul>
-  <p class="sum"><span>합계</span><b>${won(vat)}</b></p><p class="c" style="margin-top:12px">당신은 <b>${rank(total)}</b></p><p class="c">최고 기록 ${won(save.best)}</p><blockquote>${HAM[Math.random() * HAM.length | 0]}<br>햄스터 (거주자)</blockquote>
-  <div class="btns"><button class="rbtn wide red" id="rNew">새 컴퓨터 받기: ${nextName}</button><button class="rbtn" id="rGo">부서진 채로 계속</button><button class="rbtn soft" id="rCopy">자랑 복사</button></div></div>`; m.hidden = false;
+  <p class="sum"><span>합계</span><b>${won(vat)}</b></p><p class="c" style="margin-top:12px">당신은 <b>${rank(total)}</b></p><p class="c">${rush ? `1분 최고 기록 ${won(save.rush)}${rush === 'new' ? ' (신기록!)' : ''}` : `최고 기록 ${won(save.best)}`}</p><blockquote>${HAM[Math.random() * HAM.length | 0]}<br>햄스터 (거주자)</blockquote>
+  <div class="btns"><button class="rbtn wide red" id="rNew">${rush ? '한 번 더' : nextName === '화면 고치기' ? nextName : '새 컴퓨터 받기: ' + nextName}</button><button class="rbtn" id="rGo">부서진 채로 계속</button><button class="rbtn soft" id="rCopy">자랑 복사</button></div></div>`; m.hidden = false;
   $('#rGo').onclick = close; $('#rNew').onclick = () => { close(); onNew(); };
-  $('#rCopy').onclick = async e => { const t = `[컴퓨터 부시기] 수리비 ${won(total)} 나왔다.\n내 등급: ${rank(total)}\n${top.slice(0, 3).map(([k, v]) => `${k} ×${v.n}`).join(', ')}\n부숴도 켜집니다.`; try { await navigator.clipboard.writeText(t); e.target.textContent = '복사했어요'; } catch { e.target.textContent = '복사가 막혔어요'; } };
+  $('#rCopy').onclick = async e => { const t = `[컴퓨터 부시기${rush ? ' 1분 도전' : ''}] 수리비 ${won(total)} 나왔다.\n내 등급: ${rank(total)}\n${top.slice(0, 3).map(([k, v]) => `${k} ×${v.n}`).join(', ')}\n부숴도 켜집니다. https://dongbacterium.github.io/fun_game/smash/`; try { await navigator.clipboard.writeText(t); e.target.textContent = '복사했어요'; } catch { e.target.textContent = '복사가 막혔어요'; } };
   $('#rGo').focus({ preventScroll: true });
 }
 export function openBook() {

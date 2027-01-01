@@ -3,6 +3,7 @@ import { initInside, resizeInside, renderInside, inside } from './inside.js';
 import { dmg, maskC } from './damage.js';
 import { os, openWin, buildDesk, front, setWall } from './os.js';
 import { initMine, desk as shell } from './mine.js';
+import { rush, initRush } from './rush.js';
 import { APPS, popup, setOpen, setCap } from './apps.js';
 import { WEAPONS, TAPE, ptr, initWeapons, stepWorld, clearWorld } from './weapons.js';
 import { ham } from './hamster.js';
@@ -17,7 +18,8 @@ function openApp(id) { const a = APPS[id]; if (!a) return; sfx.click(); if (os.n
 setOpen(openApp); os.openRandom = () => openApp(pick(Object.keys(APPS)));
 os.onEvent = (k, v) => { if (k === 'hole') ham.onHole(v); else if (k === 'hit') ham.say('hit'); else if (k === 'pop') ham.say('pop'); else if (k === 'icon') ham.say('icon'); else if (k === 'seed') ham.seed(); else if (k === 'peek') ham.say('poke', true); };
 // ---------- 무기 고르기 ----------
-function select(w) {
+function select(w, auto) {
+  if (rush.on && !auto) return;
   if (weapon?.off) weapon.off(); if (ptr.down && weapon?.up) weapon.up(); ptr.down = false; if (held) { scene.remove(held); held = null; } if (weapon) last = weapon; weapon = os.weapon = w; os.cursor = !w; body.classList.toggle('cursor', !w); os.drag = null;
   for (const t of tools) { const on = t.w === w; t.el.classList.toggle('on', on); t.el.setAttribute('aria-pressed', on); if (on) t.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
   if (w) { held = new T.Group(); held.add(w._m ||= w.make()); held.visible = false; scene.add(held); if (document.activeElement?.closest?.('#screen')) document.activeElement.blur(); } else if (started && dmg.percent() > 3) ham.say('cursor');
@@ -36,11 +38,14 @@ sh.addEventListener('pointerdown', e => { if (e.button) return; audio.start(); P
 addEventListener('pointermove', e => { const ox = ptr.x, oy = ptr.y; if (!weapon) return; P(e); ptr.mx = (ptr.mx || 0) + ptr.x - ox; ptr.my = (ptr.my || 0) + ptr.y - oy; ptr.over = ptr.down || e.target === sh; });
 const release = () => { if (!ptr.down) return; weapon?.up?.(); ptr.down = false; if (ptr.touch) ptr.over = false; }; addEventListener('pointerup', release); addEventListener('pointercancel', release); addEventListener('blur', release);
 $('#screen').addEventListener('contextmenu', e => { e.preventDefault(); if (!started || ptr.touch) return; release(); select(weapon ? null : last || WEAPONS[0]); if (weapon) P(e); ptr.over = true; });
+// 햄스터를 쓰다듬는다
+addEventListener('click', e => { if (weapon || !started || e.target.closest('#rack,#modal,#boot')) return; const [x, y] = ham.pos(); if (ham.mode !== 'inside' && ham.mode !== 'away' && Math.hypot(e.clientX - S.ox - x, e.clientY - S.oy - y - 45) < 42) ham.pet(); });
 // 구멍을 누르면 뒤에 있는 것이 아니라 햄스터네 집이 눌린다
 $('#screen').addEventListener('click', e => { if (weapon || !e.target.closest('#desk')) return; if (dmg.isHole(e.clientX - S.ox, e.clientY - S.oy)) { e.stopPropagation(); e.preventDefault(); ham.say('poke', true); sfx.squeak(); } }, true);
 addEventListener('keydown', e => { if (!started || e.ctrlKey || e.metaKey || e.altKey || !$('#modal').hidden) return; if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) && !weapon) return; if (e.key === 'Escape') return select(weapon ? null : last || WEAPONS[0]); const t = tools.find(t => t.key === e.key.toLowerCase()); if (t) select(t.w); });
 addEventListener('wheel', e => { if (!weapon || !e.target.closest?.('#screen')) return; const now = performance.now(); if (now - (sh._w || 0) < 130) return; sh._w = now; const l = tools.slice(1), i = l.findIndex(t => t.w === weapon); select(l[(i + Math.sign(e.deltaY) + l.length) % l.length].w); ptr.over = true; }, { passive: true });
-$('#bReceipt').onclick = () => { const i = PCS.indexOf(pc), n = PCS[(i + 1) % PCS.length]; if (os.real) return openReceipt({ onNew: () => $('#bFix').click(), pcName: '진짜 내 컴퓨터 (보이는 것만)', nextName: '화면 고치기' }); openReceipt({ onNew: () => newPC(n), pcName: pc.os, nextName: n.os }); };
+$('#bRush').onclick = () => rush.on ? rush.stop() : rush.start();
+$('#bReceipt').onclick = () => { if (rush.on) return; const i = PCS.indexOf(pc), n = PCS[(i + 1) % PCS.length]; if (os.real) return openReceipt({ onNew: () => $('#bFix').click(), pcName: '진짜 내 컴퓨터 (보이는 것만)', nextName: '화면 고치기' }); openReceipt({ onNew: () => newPC(n), pcName: pc.os, nextName: n.os }); };
 $('#bStickers').onclick = openBook; $('#bSound').onclick = e => { audio.set(!audio.on); e.target.textContent = audio.on ? '소리 켬' : '소리 끔'; e.target.setAttribute('aria-pressed', audio.on); gags.save.mute = !audio.on; gags.store(); };
 // ---------- 컴퓨터 켜기 ----------
 function bootText(p, title, done) { const b = $('#boot'), log = $('#bootlog'); b.hidden = false; log.textContent = ''; let i = 0; const L = [...p.boot, '', `${p.os} 시작 중...`]; const next = () => { if (i < L.length) { log.textContent += L[i++] + '\n'; if (audio.ctx) sfx.click(); setTimeout(next, 150); } else done(); }; next(); }
@@ -56,7 +61,7 @@ function loop(now) {
 function frame(dt) {
   S.time += dt; const k = S.hit > 0 ? .08 : 1; S.hit = Math.max(0, (S.hit || 0) - dt); const d = dt * k;
   ptr.vx = (ptr.mx || 0) / dt; ptr.vy = (ptr.my || 0) / dt; ptr.mx = ptr.my = 0;
-  if (started) { if (ptr.down && weapon) { ptr.t += dt; weapon.hold?.(dt); } stepWorld(d); ham.step(dt, !weapon); popT -= dt; if (popT < 0 && $('#modal').hidden && !document.hidden) { popT = rnd(13, 24); if (os.popups !== false && os.wins.filter(w => w.pop).length < 4) popup(); } const p = dmg.percent(); if (p > 88 && !told90) { told90 = true; gags.toast('<span><b>완파!</b><small>영수증을 눌러 수리비를 확인하세요</small></span>', 4500); } $('#led').style.background = p > 60 && Math.random() < .3 ? '#3a1a10' : p > 30 ? '#ffb02e' : ''; }
+  if (started) { if (ptr.down && weapon) { ptr.t += dt; weapon.hold?.(dt); } stepWorld(d); ham.step(dt, !weapon); rush.step(dt); popT -= dt; if (popT < 0 && $('#modal').hidden && !document.hidden) { popT = rush.on ? rnd(1.6, 3) : rnd(13, 24); if ((os.popups !== false || rush.on) && os.wins.filter(w => w.pop).length < (rush.on ? 6 : 4)) popup(); } const p = dmg.percent(); if (p > 88 && !told90) { told90 = true; gags.toast('<span><b>완파!</b><small>영수증을 눌러 수리비를 확인하세요</small></span>', 4500); } $('#led').style.background = p > 60 && Math.random() < .3 ? '#3a1a10' : p > 30 ? '#ffb02e' : ''; }
   else ham.step(dt, false);
   os.step(d); place(dt); stepStage(d); gags.tick();
   if (S.shake > .3) { mon.style.transform = `translate(${rnd(-S.shake, S.shake).toFixed(1)}px,${rnd(-S.shake, S.shake).toFixed(1)}px) rotate(${rnd(-S.shake, S.shake) * .02}deg)`; S.shake *= Math.exp(-dt * 9); } else if (S.shake) { S.shake = 0; mon.style.transform = ''; }
@@ -69,6 +74,7 @@ function title() {
   b.classList.add('title'); $('#bootlog').hidden = true; b.prepend(h, p); const go = $('#go'); go.hidden = false; go.focus({ preventScroll: true });
   go.onclick = () => { const r = go.getBoundingClientRect(), x = r.left + r.width / 2 - S.ox, y = r.top + r.height / 2 - S.oy; h.remove(); p.remove(); go.remove(); b.classList.remove('title'); $('#bootlog').hidden = false; start(); fx.ring(x, y, 400, 0xffffff, .4); fx.chips(x, y, 40, [0xc93a25, 0xffc629, 0xffffff], 700); glass(x, y, 40, 1.6); sfx.glass(1); S.shake = 12; };
 }
+initRush({ select, get: () => weapon, fresh: () => { desk(); gags.reset(); $('#won').textContent = '0원'; }, fire: () => { ptr.x = S.W / 2; ptr.y = S.H * .55; WEAPONS.find(w => w.id === 'nuke').down(); } });
 initMine({ select: () => select(weapon), pause: () => select(null), wall: (...a) => { dmg.clear(); setWall(...a); } });
 $('#bFix').onclick = () => { desk(); gags.reset(); $('#won').textContent = '0원'; }; $('#bQuit').onclick = () => shell?.quit();
 shell?.onKey(k => { if (k === 'toggle' && started) select(weapon ? null : last || WEAPONS[0]); });

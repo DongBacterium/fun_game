@@ -15,7 +15,7 @@ const L = {
   mg: ['엎드려!', '모니터에 환기구를 이렇게 많이...'], saw: ['나무 아니에요! 액정이에요!'], laser: ['고양이 부르지 마세요 제발.'], coffee: ['아메리카노요? 저는 디카페인이요.', '물 먹은 전자제품은 쌀통에 넣으면 돼요. 쌀 40kg이요.'], magnet: ['제 숟가락 가져가셨죠?'],
   bomb: ['그거 시계죠? 시계라고 해 주세요.'], ant: ['룸메이트는 계약서에 없었어요!'], ufo: ['저는 맛없어요!'], cat: ['고, 고양이?! 저 없다고 해 주세요!', '그거 고양이 발이죠? 그렇죠?'], nuke: ['저 잠깐 친척 집 좀 다녀올게요.'], blackhole: ['우주까지 갈 일이에요 이게?'],
   after: ['집이... 넓어졌네요.', '놀랍게도 아직 켜져요. 제가 더 놀랐어요.'], cursor: ['드디어 평화가... 청테이프 가져올게요.', '이제 일하시는 거예요? 이 상태로요?', '안 보이는 부분은 상상으로 쓰시면 돼요.'],
-  fix: ['짠! 새것 같죠?', '접착력은 마음이에요.', '이거 보증 끝났어요 이제.', '청테이프는 못 고치는 게 없어요.'], pop: ['그 팝업은 저도 싫었어요. 잘하셨어요.', '속이 다 시원하네요!'], poke: ['간지러워요!', '거긴 제 방이에요.', '노크 좀요!', '월세 내실 거 아니면 나가 주세요.'], icon: ['아이콘이 바닥에! 그래도 눌러는 져요.', '떨어진 건 3초 안에 주우면 괜찮아요.'], seed: ['이 맛이야!! 쳇바퀴 풀가동!'], newpc: ['이사 왔어요. 여기도 제가 돌려요.', '전 집보다 방음이 안 되네요.'],
+  fix: ['짠! 새것 같죠?', '접착력은 마음이에요.', '이거 보증 끝났어요 이제.', '청테이프는 못 고치는 게 없어요.'], pop: ['그 팝업은 저도 싫었어요. 잘하셨어요.', '속이 다 시원하네요!'], poke: ['간지러워요!', '거긴 제 방이에요.', '노크 좀요!', '월세 내실 거 아니면 나가 주세요.'], icon: ['아이콘이 바닥에! 그래도 눌러는 져요.', '떨어진 건 3초 안에 주우면 괜찮아요.'], pet: ['헤헤.', '월급 올려 주시는 거예요?', '거기 말고 귀 뒤요.', '손 씻고 오셨어요?', '쓰다듬는다고 수리비가 깎이진 않아요.'], rush: ['10초마다 무기가 바뀌어요! 저는 숨을게요!'], seed: ['이 맛이야!! 쳇바퀴 풀가동!'], newpc: ['이사 왔어요. 여기도 제가 돌려요.', '전 집보다 방음이 안 되네요.'],
 };
 let out, t = 0, sayT = 0, cool = 0, text = '', shown = 0, peekT = 0, jobT = 8, job = null, turbo = 0;
 export const ham = {
@@ -32,6 +32,7 @@ export const ham = {
   },
   nuke() { ham.say('nuke', true); out.userData.bag.visible = true; if (ham.mode !== 'away') { if (ham.mode === 'inside') { ham.x = S.W / 2; } ham.mode = 'flee'; inside.ham.mode = 'out'; ham.y = S.H - os.floor; ham.tx = S.W + 120; } },
   nukeOver() { const u = out.userData; u.fix.visible = true; inside.ham.mode = 'peek'; const h = dmg.holes[dmg.holes.length - 1]; if (h) { inside.ham.x = h.x; inside.ham.y = h.y; } ham.revealed = true; ham.mode = 'inside'; peekT = 6; u.bag.visible = false; ham.say('after', true); },
+  pet() { ham.hop = 1; sfx.squeak(); ham.say('pet', true); for (let i = 0; i < 5; i++) part(K.star, ham.x + rnd(-30, 30), ham.y - 70, { vx: rnd(-60, 60), vy: -rnd(40, 120), life: .8, s: 13, c: 0xff8fa8 }); },
   seed() { turbo = 10; gags.got('seed'); ham.say('seed', true); for (let i = 0; i < 16; i++) part(K.chip, ham.pos()[0], ham.pos()[1], { vx: rnd(-200, 200), vy: rnd(-400, -100), life: 1, s: 9, c: 0x3a3330, g: 1200, vr: 6 }); S.turbo = 10; },
   pos() { if (ham.mode === 'inside') { const h = inside.ham; if (h.mode === 'peek') return [h.x, h.y - 50]; const w = inside.wheel; if (dmg.isHole(w.x, w.y)) return [w.x, w.y - 60]; const q = dmg.holes[dmg.holes.length - 1]; return q ? [q.x, q.y - q.r * .4] : [S.W - 80, S.H - 100]; } return [clamp(ham.x, 50, S.W - 50), ham.y - 82]; },
   step(dt, cursor) {
