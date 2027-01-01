@@ -97,7 +97,18 @@ const Chars = (() => {
     else I.line([[-17, 45], [-9, 36], [0, 33], [9, 36], [17, 45]], K, 5);
     for (const s of [-1, 1]) { I.line([[s * 62, 32], [s * 112, 24]], K, 3); I.line([[s * 60, 41], [s * 108, 46]], K, 3); }
     if (o.wear) o.wear();
+    if (api.hat && !o.noHat && HATS[api.hat]) HATS[api.hat].draw(t);
   }
+
+  // 기사를 모으면 열리는 억울이 꾸미기. need = 필요한 기사 수
+  const HATS = {
+    shades: { name: '선글라스', need: 3, draw: () => { I.rect(-64, -14, 52, 34, 9, I.INK); I.rect(12, -14, 52, 34, 9, I.INK); I.line([[-14, -4], [14, -4]], I.INK, 8); I.line([[-54, -4], [-38, -4]], '#fff', 5); I.line([[22, -4], [38, -4]], '#fff', 5); } },
+    flower: { name: '꽃', need: 7, draw: () => { for (let i = 0; i < 6; i++) I.oval(52 + Math.cos(i * 1.05) * 17, -62 + sin(i * 1.05) * 17, 12, 12, '#ff9dc0', 4); I.oval(52, -62, 10, 10, '#ffd23e', 4); } },
+    chef: { name: '요리사 모자', need: 12, draw: () => { I.blob([[-44, -96], [-70, -128], [-40, -158], [0, -168], [40, -158], [70, -128], [44, -96]], '#fff'); I.rect(-44, -100, 88, 40, 6, '#fff'); } },
+    wizard: { name: '마법사 모자', need: 18, draw: () => { I.poly([[-58, -58], [8, -176], [58, -58]], '#5b4bd6'); I.blob([[-96, -52], [0, -72], [96, -52], [0, -38]], '#5b4bd6'); I.text('★', -4, -96, 38, '#ffd23e'); } },
+    duck: { name: '오리', need: 26, draw: t => I.at(0, -66 + sin(t * 4) * 2, () => { I.blob([[-44, 0], [-50, -26], [-16, -24], [-6, -58], [20, -66], [38, -46], [30, -20], [40, 0]], '#ffd23e'); I.oval(18, -48, 4, 5, I.INK, 0); I.poly([[34, -48], [60, -42], [36, -36]], '#ff8a3d', 5); }) },
+    crown: { name: '왕관', need: 36, draw: () => I.poly([[-50, -52], [-60, -112], [-28, -84], [0, -124], [28, -84], [60, -112], [50, -52]], '#ffc928') },
+  };
 
   // 겨드랑이가 들린 길쭉한 고양이. x,y = 겨드랑이
   function catHeld(x, y, o = {}) {
@@ -150,6 +161,6 @@ const Chars = (() => {
     if (api.sub) decoy(x, cy, api.sub, k); else catHeld(x, cy, { t, s: S, stretch: st, face: o.cface || api.cf || 'uk', prop: o.prop, pawR: o.pawR, pawL: o.pawL, wear: o.cwear, body: o.body, look: o.clook });
     for (const s of [-1, 1]) I.at(x + s * 55, cy + 22, () => { I.blob([[-s * 20, -18], [s * 16, -20], [s * 22, 12], [-s * 4, 24], [-s * 26, 14]], SK, 6); I.line([[-s * 22, -4], [-s * 6, -2]], I.INK, 4); I.line([[-s * 24, 6], [-s * 8, 8]], I.INK, 4); });
   }
-  const api = { person, face, catHeld, catSit, catHead, blame, arm, SK, CAT, CAT2, CREAM, force: null, sub: null, cf: null, hf: null, decoy };
+  const api = { person, face, catHeld, catSit, catHead, blame, arm, SK, CAT, CAT2, CREAM, force: null, sub: null, cf: null, hf: null, hat: null, HATS, decoy };
   return api;
 })();

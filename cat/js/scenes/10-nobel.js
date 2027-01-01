@@ -1,6 +1,6 @@
 {
   const I = Ink, C = Chars, P = Props;
-  const medal = (x, y, s = 1) => I.at(x, y, () => { I.oval(0, 0, 34, 34, '#ffc928'); I.oval(0, 0, 23, 23, '#ffe27a', 4); I.at(0, 4, () => C.catHead({ t: 0, face: 'dead' }), { s: .2 }); }, { s });
+  const medal = (x, y, s = 1) => I.at(x, y, () => { I.oval(0, 0, 34, 34, '#ffc928'); I.oval(0, 0, 23, 23, '#ffe27a', 4); I.at(0, 4, () => C.catHead({ t: 0, face: 'dead', noHat: 1 }), { s: .2 }); }, { s });
   const bitten = () => I.at(8, -20, () => { I.blob([[-34, 0], [-24, -26], [0, -34], [10, -18], [26, -12], [18, 6], [32, 16], [14, 32], [-18, 30]], '#ffc928'); I.blob([[10, -18], [26, -12], [18, 6], [32, 16], [22, 20], [8, 4]], '#6b3f20', 4); });
   Scenes.add({
     id: 'nobel', title: '노벨상 시상식', verb: '금메달 초콜릿 까먹기', goal: '먹은 메달', who: '국왕 폐하', intro: '억울이가 상을 받는다. 메달에서 초콜릿 냄새가 난다.', color: '#2f5fb3', music: 'court',
