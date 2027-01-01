@@ -137,7 +137,7 @@ export class Sim {
       else if (this.sets.length && s > this.sets[0][0]) type = this.sets.shift()[1];
       else type = this.pick(POOL[sec]);
       this.lastType = type;
-      const x = (this.r() * 2 - 1) * 7.5;
+      const x = (this.r() * 2 - 1) * 7;
       if (type === 'bullet') this.add('bullet', this.p.s - 60, this.p.x);
       else if (type === 'ramp') {
         this.add('ramp', s, x * 0.7);
@@ -149,9 +149,10 @@ export class Sim {
         if (small && this.r() < 0.2 + sec * 0.2) {
           const t2 = SIDE[Math.floor(this.r() * SIDE.length)];
           const x2 = e.x > 0 ? e.x - 7 - this.r() * 3 : e.x + 7 + this.r() * 3;
-          this.add(t2, s + 3 + this.r() * 8, clamp(x2, -9, 9));
+          this.add(t2, s + 3 + this.r() * 8, clamp(x2, -8.5, 8.5));
         }
       }
+      if (sec > 1 && type !== 'bullet' && type !== 'workshop' && this.r() < 0.07 * sec) this.add('bullet', this.p.s - 75, this.p.x);
       this.nextS += S.gap[0] + this.r() * (S.gap[1] - S.gap[0]) + (type === 'ramp' ? 14 : 0);
     }
   }
@@ -173,7 +174,7 @@ export class Sim {
     const p = this.p;
     if (this.mode === 'run') this.movePlayer(dt);
     else if (this.mode === 'crash') {              // 미끄러지는 중
-      p.v *= Math.exp(-2.2 * dt); p.s += p.v * dt; p.x = clamp(p.x + p.vx * dt, -10, 10); p.vx *= Math.exp(-2 * dt);
+      p.v *= Math.exp(-2.2 * dt); p.s += p.v * dt; p.x = clamp(p.x + p.vx * dt, -9.3, 9.3); p.vx *= Math.exp(-2 * dt);
       this.crashT += dt;
     } else return;
     if (p.s < FINISH) this.spawn();
@@ -184,7 +185,7 @@ export class Sim {
       const wide = ['rider', 'gorani', 'kids', 'board'].includes(e.type) ? 40 : half(e.s) - 0.8;
       e.x = clamp(e.x, -wide, wide);
       const d = e.s - p.s;
-      if (!e.talked && d < 48 && d > 0 && !e.wait && VILLAINS[e.type]) { e.talked = true; this.say(e, 'say'); }
+      if (!e.talked && d < 38 && d > 0 && !e.wait && VILLAINS[e.type]) { e.talked = true; this.say(e, 'say'); }
       if (e.type === 'bullet' && !e.talked) { e.talked = true; this.emit('behind', { e }); this.say(e, 'say', true); }
       if (this.mode === 'run') this.touch(e);
     }
@@ -252,9 +253,9 @@ export class Sim {
   // 과실비율 판정. 내 과실이 50 이상이면 멘탈이 깎인다.
   crash(e, q) {
     const p = this.p, V = VILLAINS[e.type], why = [];
-    let f = V.f;
+    let f = V.f; this.tipShout = false;
     if (e.type !== 'bullet' && f < 100) {
-      if (this.shoutT < 2.6) { f -= 30; why.push('경고함 -30'); }
+      if (this.shoutT < 2.6) { f -= 30; why.push('소리침 -30'); } else if (!this.log.length || f >= 50) this.tipShout = true;
       if (p.v > SECTIONS[this.section()].vmax * 0.96) { f += 10; why.push('과속 +10'); }
       if (p.y > 0.3) { f += 10; why.push('공중에서 +10'); }
     }
@@ -263,7 +264,7 @@ export class Sim {
     e.hit = true; e.passed = true; this.met.add(e.type); this.combo = 0;
     if (guilty) this.mental--; else { this.money += pay; this.score += pay; }
     const law = V.law[Math.floor(this.r() * V.law.length)];
-    const c = { e, q, type: e.type, f, guilty, pay, why, law, v: p.v, mental: this.mental, s: p.s };
+    const c = { tip: this.tipShout && f >= 50 && f - 30 < 50, e, q, type: e.type, f, guilty, pay, why, law, v: p.v, mental: this.mental, s: p.s };
     this.log.push({ type: e.type, f, pay, law }); this.mode = 'crash'; this.crashT = 0; p.y = 0; p.vy = 0;
     p.v *= 0.75; if (e.type === 'bullet') p.v += 8;
     this.emit('crash', c);

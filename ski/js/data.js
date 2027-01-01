@@ -6,9 +6,9 @@ export const SECTIONS = [
     chat: '그냥 A자 하면 돼 ㅋㅋ 나 먼저 간다' },
   { from: 330,  vmax: 20, gap: [42, 52], name: '상급 코스', sub: '슬슬 사람이 보입니다',
     chat: '멈추는 법? 아 그거 안 알려줬나' },
-  { from: 760,  vmax: 23, gap: [37, 46], name: '중급 코스', sub: '앉아 있는 보더 집단 서식지',
+  { from: 760,  vmax: 23, gap: [33, 42], name: '중급 코스', sub: '앉아 있는 보더 집단 서식지',
     chat: '나 벌써 매점임. 라면 시킴' },
-  { from: 1260, vmax: 25, gap: [32, 40], name: '초급 코스', sub: '여기가 진짜 최상급입니다',
+  { from: 1260, vmax: 25, gap: [27, 35], name: '초급 코스', sub: '여기가 진짜 최상급입니다',
     chat: '거기 초급이 제일 위험함 ㅋㅋ 사람 개많아' },
 ];
 export const FINISH = 1800;      // 여기부터 베이스. 부딪혀서 멈출 곳을 고른다
@@ -107,3 +107,19 @@ export const RANKS = [
   [12000, '국가대표가 숨기고 싶은 선수'], [9000, '슬로프의 전설 (안 좋은 쪽)'], [7000, '리조트 블랙리스트 1호'],
   [5000, '걸어 다니는 사고 유발자'], [3000, '강습을 권유받는 사람'], [1500, '렌탈샵 VIP'], [0, '눈과 친해진 사람'],
 ];
+
+// 옷장. 결말을 볼 때마다 한 벌씩 열린다 (need = 결말 이름)
+export const OUTFITS = [
+  { id: 'puffer', name: '노란 롱패딩', look: {} },
+  { id: 'robe', need: 'spa', name: '목욕 가운', look: { top: 0xffffff, pants: 0xf3c9a5, hat: 0x9fd8d2, pom: 0, glove: 0xf3c9a5, skis: 0x1c8f8a } },
+  { id: 'pin', need: 'lift', name: '볼링핀', look: { top: 0xffffff, pants: 0xffffff, hat: 0xffffff, pom: 0xe8352e, glove: 0xe8352e, skis: 0xe0861a } },
+  { id: 'pal', need: 'friend', name: '친구한테 뺏은 옷', look: { top: 0x212529, pants: 0x868e96, hat: 0x37b24d, pom: 0, brim: 1, glove: 0x212529, skis: 0x37b24d } },
+  { id: 'cup', need: 'store', name: '컵라면 점퍼', look: { top: 0xe03131, pants: 0xffffff, hat: 0xffdf7e, pom: 0x57a639, glove: 0xffffff, skis: 0x8b5e34 } },
+  { id: 'driver', need: 'car', name: '대리기사 정장', look: { top: 0x1f2a44, long: false, pants: 0x1f2a44, hat: 0x11182b, pom: 0, brim: 1, glove: 0xffffff, skis: 0xadb5bd } },
+  { id: 'vest', need: 'road', name: '도로공사 조끼', look: { top: 0xff6b00, long: false, pants: 0x2b2f3a, hat: 0xd8ff2e, pom: 0, brim: 1, glove: 0xd8ff2e, skis: 0xd8ff2e } },
+  { id: 'red', need: 'patrol', name: '패트롤 제복', look: { top: 0xc92a2a, long: false, pants: 0x212529, hat: 0xffffff, pom: 0, goggle: 0x25262c, glove: 0x212529, skis: 0xffffff } },
+  { id: 'nation', need: 'stop', name: '국가대표 슈트', look: { top: 0xf8f9fa, long: false, pants: 0x1c3fa8, hat: 0xd6202f, pom: 0x1c3fa8, goggle: 0xffc21a, glove: 0xd6202f, skis: 0x1c3fa8 } },
+];
+// 리프트에 앉은 구경꾼들
+export const LIFT_TALK = ['저 사람 왜 저래', '강습 안 받았나 봐', '와 진짜 안 멈춘다', '나 저 사람 아까도 봤어', '찍어 찍어', '우리 리프트 타길 잘했다', '비명 소리 들렸어?', '저러다 서울까지 가겠네'];
+export const LIFT_OUCH = ['어우', '방금 봤어?', '아프겠다', '블랙박스 있으신 분', '10점 만점에 9점'];

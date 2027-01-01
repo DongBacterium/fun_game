@@ -1,6 +1,6 @@
 // 산의 모양. s = 내려온 거리(m), x = 슬로프 가운데 기준 좌우(m)
 import { FINISH } from './data.js';
-export const HALF = 11;          // 슬로프 반폭
+export const HALF = 10;          // 슬로프 반폭
 export const BASE_HALF = 25;     // 베이스 광장 반폭
 const slope = s => {
   const a = 0.30 + 0.07 * Math.sin(s / 83) + 0.04 * Math.sin(s / 31 + 1);

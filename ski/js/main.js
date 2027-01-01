@@ -1,14 +1,14 @@
 // 입력, 화면 전환, 말풍선. 규칙은 sim.js, 그림은 view.js, 글은 data.js
 import { Sim } from './sim.js';
-import { View } from './view.js';
+import { View, HERO } from './view.js';
 import { cx } from './terrain.js';
-import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT } from './data.js';
+import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH } from './data.js';
 import * as snd from './audio.js';
 const { sfx, song } = snd, $ = id => document.getElementById(id), pick = a => a[Math.random() * a.length | 0];
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
 
 // ── 저장 ──
-const KEY = 'ski-nostop-v1'; let save = { best: 0, plays: 0, met: {}, ends: {}, mute: false };
+const KEY = 'ski-nostop-v1'; let save = { best: 0, plays: 0, met: {}, ends: {}, mute: false, wear: 'puffer' };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
@@ -46,15 +46,16 @@ const bubbles = []; let popN = 0;
 function bubble(e, text, kind) {
   if (!text) return; let b = bubbles.find(b => b.e === e); if (b) b.el.remove(), bubbles.splice(bubbles.indexOf(b), 1);
   if (bubbles.length > 5) { const o = bubbles.shift(); o.el.remove(); }
-  const el = document.createElement('div'); el.className = 'bub ' + kind; el.textContent = text; $('bubs').append(el); bubbles.push({ e, el, t: 0, kind, life: kind === 'pass' ? 1.3 : 2.4 }); e.talkT = view.t + Math.min(1.4, text.length * .11);
+  const el = document.createElement('div'); el.className = 'bub ' + kind; el.style.opacity = 0; el.textContent = text; $('bubs').append(el); bubbles.push({ e, el, t: 0, kind, life: kind === 'pass' ? 1.3 : 2.4 }); e.talkT = view.t + Math.min(1.4, text.length * .11);
 }
 const scr = {};
 function bubs(dt) {
-  for (const b of [...bubbles]) {
+  const placed = []; for (const b of bubbles) b.d = b.e.head ? view.cam.position.distanceTo(b.e.head) : 999;
+  for (const b of [...bubbles].sort((a, b) => a.d - b.d)) {
     b.t += dt; const h = b.e.head, dead = b.t > b.life || !h; if (dead) { if (b.t > b.life) { b.el.remove(); bubbles.splice(bubbles.indexOf(b), 1); } else b.el.style.opacity = 0; continue; }
     view.project(h, scr); const behind = scr.z > 1 || scr.y > innerHeight - 30, k = Math.max(.72, Math.min(1.25, 13 / scr.d + .35)), hw = b.el.offsetWidth * k / 2 + 8;
     let x = scr.x, y = scr.y - 14; if (behind) { if (b.e.type !== 'bullet') { b.el.style.opacity = 0; continue; } x = innerWidth / 2 + (b.e.x - sim.p.x) * 40; y = innerHeight - 150; }
-    x = Math.max(hw, Math.min(innerWidth - hw, x)); y = Math.max(128, y); b.el.style.opacity = Math.min(1, (b.life - b.t) * 5); b.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${k})`;
+    x = Math.max(hw, Math.min(innerWidth - hw, x)); y = Math.max(128, y); const hh = b.el.offsetHeight * k + 6; for (const o of placed) if (Math.abs(o.x - x) < o.w + hw - 10 && y > o.y - o.h && y - hh < o.y) y = o.y - o.h; placed.push({ x, y, w: hw, h: hh }); b.el.style.opacity = Math.min(1, (b.life - b.t) * 5); b.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${k})`;
   }
 }
 function pop(text, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = text; el.style.setProperty('--r', (popN++ % 2 ? 3 : -3) + 'deg'); $('pops').append(el); while ($('pops').children.length > 3) $('pops').firstChild.remove(); setTimeout(() => el.remove(), 1100); }
@@ -70,7 +71,7 @@ function begin() {
 }
 function toTitle() { mode = 'title'; crash = null; sim = new Sim(1); view.reset(); document.body.className = 'title'; $('title').hidden = false; $('hud').hidden = $('report').hidden = $('verdict').hidden = true; song.on = false; for (const b of bubbles) b.el.remove(); bubbles.length = 0; counts(); }
 const met = (type, f) => { const m = save.met[type] ||= { n: 0, hit: 0, lo: null }; m.n++; if (f != null) { m.hit++; m.lo = m.lo == null ? f : Math.min(m.lo, f); } };
-const counts = () => { $('cnt').textContent = `${Object.keys(save.met).length}/${ORDER.length}`; $('ecnt').textContent = `${Object.keys(save.ends).length}/${ENDING_ORDER.length}`; $('best').textContent = save.best ? `최고 점수 ${fmt(save.best)}` : ''; };
+const counts = () => { wear(save.wear); $('cnt').textContent = `${Object.keys(save.met).length}/${ORDER.length}`; $('ecnt').textContent = `${Object.keys(save.ends).length}/${ENDING_ORDER.length}`; $('best').textContent = save.best ? `최고 점수 ${fmt(save.best)}` : ''; };
 
 const on = {
   say({ e, kind, text }) { bubble(e, text, kind); if (kind !== 'pass' && e.type !== 'gorani' && e.type !== 'bullet' && e.type !== 'groomer') sfx.talk(['kids', 'snowman'].includes(e.type) ? 1.9 : ['couple', 'propose'].includes(e.type) ? 1.4 : .8 + (e.id % 4) * .15); },
@@ -95,7 +96,7 @@ const on = {
 let endT = 0, reported = false;
 function verdict(c) {
   const V = VILLAINS[c.type], el = $('verdict'); $('vname').textContent = V.name; $('vf').textContent = c.f; $('vo').textContent = 100 - c.f; $('vbar').style.width = c.f + '%'; $('vlaw').textContent = c.law;
-  $('vwhy').textContent = [`기본 ${V.f}`, ...c.why].join('  '); $('vstamp').textContent = c.guilty ? (c.f === 100 ? '전부 내 탓' : '내 잘못') : c.f === 0 ? '무과실' : '승소'; el.dataset.win = c.guilty ? '' : '1'; $('vres').textContent = c.guilty ? (c.mental > 0 ? `멘탈 -1, 남은 멘탈 ${c.mental}` : '멘탈이 다 나갔습니다') : `멘탈 그대로, 합의금 +${fmt(c.pay)}점`;
+  $('vwhy').textContent = [`기본 ${V.f}`, ...c.why].join('  ') + (c.tip ? '  (미리 소리쳤으면 이겼어요)' : ''); $('vstamp').textContent = c.guilty ? (c.f === 100 ? '전부 내 탓' : '내 잘못') : c.f === 0 ? '무과실' : '승소'; el.dataset.win = c.guilty ? '' : '1'; $('vres').textContent = c.guilty ? (c.mental > 0 ? `멘탈 -1, 남은 멘탈 ${c.mental}` : '멘탈이 다 나갔습니다') : `멘탈 그대로, 합의금 +${fmt(c.pay)}점`;
   el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); hearts(); setTimeout(() => sfx.gavel(!c.guilty), 180);
 }
 function skip() { if (crash?.shown && crash.t > 1.5) crash.t = 99; }
@@ -115,6 +116,19 @@ $('go').onclick = begin; $('again').onclick = begin; $('home').onclick = () => {
 function toggleMute() { save.mute = !save.mute; snd.mute(save.mute); store(); paintMute(); } const paintMute = () => document.querySelectorAll('.mute').forEach(b => { b.textContent = save.mute ? '소리 켜기' : '소리 끄기'; });
 document.querySelectorAll('.mute').forEach(b => b.onclick = toggleMute); snd.mute(save.mute); paintMute();
 
+// ── 옷장 ──
+const owned = () => OUTFITS.filter(o => !o.need || save.ends[o.need]);
+function wear(id) { const o = owned().find(o => o.id === id) || OUTFITS[0]; save.wear = o.id; view.hero = { ...HERO, ...o.look }; $('wearn').textContent = o.name; $('wearc').textContent = `${owned().length}/${OUTFITS.length}`; }
+$('wear').onclick = () => { const L = owned(), i = L.findIndex(o => o.id === save.wear); sfx.tap(); if (L.length < 2) { $('wearn').textContent = '결말을 보면 옷이 생겨요'; setTimeout(() => wear(save.wear), 1800); return; } wear(L[(i + 1) % L.length].id); store(); };
+
+// ── 리프트 구경꾼 ──
+const gawk = { type: 'lift', head: null, k: -1 }; let gawkT = 9;
+function gawkers(dt) {
+  if (gawk.k >= 0) gawk.head = view.riderAt(gawk.k);
+  if (mode !== 'run' || (gawkT -= dt) > 0) return; gawkT = 11 + Math.random() * 8; gawkSay(LIFT_TALK);
+}
+function gawkSay(list) { const r = view.pickRider(); if (r == null) return; gawk.k = r; gawk.head = view.riderAt(r); bubble(gawk, pick(list), 'lift'); }
+
 // ── 도감 ──
 function openBook(tab) {
   sfx.tap(); const L = $('list'); L.textContent = ''; $('tabv').setAttribute('aria-pressed', tab === 'v'); $('tabe').setAttribute('aria-pressed', tab === 'e');
@@ -133,7 +147,7 @@ function loop(t) {
   if (!window.__bot && mode === 'run') { frames++; if (raw > 24) slowFrames++; if (frames >= 90) { if (slowFrames > 45 && view.ratio > .7) { view.ratio = Math.max(.7, view.ratio * .78); view.resize(); } else if (slowFrames > 60 && view.R.shadowMap.enabled) { view.R.shadowMap.enabled = false; view.world.sun.castShadow = false; } frames = slowFrames = 0; } }
 }
 function update(real) {
-  if (crash) { crash.t += real; slow = crash.t < .6 ? .2 : Math.min(1, slow + real * 2.5); if (!crash.shown && crash.t > 1) { crash.shown = true; verdict(crash); } if (crash.t > 4.6) revive(); }
+  if (crash) { crash.t += real; if (!crash.gawk && crash.t > .75) { crash.gawk = true; gawkSay(LIFT_OUCH); } slow = crash.t < .6 ? .2 : Math.min(1, slow + real * 2.5); if (!crash.shown && crash.t > 1) { crash.shown = true; verdict(crash); } if (crash.t > 4.6) revive(); }
   else if (mode === 'end') { endT += real; slow = endT < .5 ? slow : Math.min(1, slow + real * 2); if (!reported && endT > (sim.ending === 'road' ? 4 : 3.2)) report(); }
   const dt = real * slow;
   if (mode === 'run') {
@@ -141,7 +155,7 @@ function update(real) {
     $('score').textContent = fmt(sim.score); $('prog').style.width = Math.min(100, sim.p.s / FINISH * 100) + '%'; if (sim.shoutCd <= 0) $('shout').classList.remove('cd');
   }
   if (view.thud > 4 && view.thudT !== view.t) sfx.thud(view.thud);
-  view.frame(sim, dt, real, mode); bubs(dt); snd.ride(sim.p.v, Math.min(1, Math.abs(sim.p.vx) / 9), mode === 'run' && !crash && sim.p.y <= 0);
+  view.frame(sim, dt, real, mode); gawkers(dt); bubs(dt); snd.ride(sim.p.v, Math.min(1, Math.abs(sim.p.vx) / 9), mode === 'run' && !crash && sim.p.y <= 0);
 }
 addEventListener('resize', () => view.resize());
 toTitle(); window.__g = { get sim() { return sim; }, get mode() { return mode; }, get crash() { return crash; }, view, begin, update, set paused(p) { paused = p; } };

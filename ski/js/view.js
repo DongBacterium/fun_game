@@ -12,6 +12,7 @@ const WOOD = 0xa9713f, STEEL = 0x8f98a8, DARK = 0x25272f;
 
 export class View {
   constructor(canvas) {
+    this.hero = HERO;
     const R = this.R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1;
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(62, 1, .1, 900); this.world = new World(this.scene);
@@ -32,7 +33,7 @@ export class View {
     const e = c.e, p = sim.p, pos = W(p.s, p.x), fwd = V(0, -slopeAt(p.s), -1).normalize(), vel = fwd.clone().multiplyScalar(Math.min(17, c.v * .7)).add(V(p.vx * .4, 4.6, 0));
     if (e.type === 'bullet') { vel.multiplyScalar(1.25).add(V(0, 4, 0)); }
     if (e.type === 'groomer') vel.multiplyScalar(-.4).add(V(0, 7, 0));
-    this.me = this.doll('me', this.heroPts || posed(this.f.set(pos), 'panic', 0), fwd, HERO, vel, 2);
+    this.me = this.doll('me', this.heroPts || posed(this.f.set(pos), 'panic', 0), fwd, this.hero, vel, 2);
     this.puff(pos.clone().add(V(0, .6, 0)), 60, 9, .17); this.shake = 1; this.orbit = Math.random() < .5 ? .7 : -.7;
     for (let i = 0; i < 2; i++) this.fling(pos, vel, 'b', .03, 1.2, .03, 0xff4fa0);
     // 맞은 사람들. 아이들은 넘어지지 않는다 (구경한다)
@@ -42,7 +43,7 @@ export class View {
         const solo = m.part === q || e.type === 'couple' || e.type === 'propose' || e.type === 'rider' || e.type === 'camp';
         const dist = m.part && q ? Math.abs(m.part.dx - q.dx) + Math.abs(m.part.ds - q.ds) : 0;
         if (!solo && dist > 5 || m.part?.cam || e.type === 'board') return;
-        const go = () => { if (this.gone.has(e.id + ':' + i)) return; const side = Math.sign((m.part?.dx ?? 0) + e.x - p.x) || (i % 2 ? 1 : -1); this.doll(e.id + ':' + i, m.P, m.f, m.L, vel.clone().multiplyScalar(solo ? .55 : .25).add(V(side * (2 + Math.random() * 2), solo ? 2.5 : 1.4, 0)), 1.6); };
+        const go = () => { if (this.gone.has(e.id + ':' + i)) return; const side = Math.sign((m.part?.dx ?? 0) + e.x - p.x) || (i % 2 ? 1 : -1); const dd = this.doll(e.id + ':' + i, m.P, m.f, m.L, vel.clone().multiplyScalar(solo ? .55 : .25).add(V(side * (2 + Math.random() * 2), solo ? 2.5 : 1.4, 0)), 1.6); if (i === (e.voice || 0) || m.part === q) dd.ent = e; };
         if (solo || dist < .2) go(); else setTimeout(go, dist * 170);
       });
     }
@@ -63,7 +64,7 @@ export class View {
     // 목표 지점에 정확히 떨어지도록 포물선을 계산한다 [거리, 좌우, 높이, 체공시간]
     const AIM = { spa: [4, TARGET_X[0], 1, 1], lift: [7, p.x, 1, .55], friend: [5, TARGET_X[2], 1, .5], store: [3.6, TARGET_X[3] + (p.x - TARGET_X[3]) * .5, 2, .6], car: [2.7, TARGET_X[4], 2.2, 1.05] }[id];
     const to = W(TARGET_S + AIM[0], AIM[1], AIM[2]), tt = AIM[3]; vel.copy(to).sub(pos.clone().add(V(0, .8, 0))).divideScalar(tt); vel.y += 6.5 * tt;
-    const me = this.me = this.doll('me', this.heroPts, V(0, 0, -1), HERO, vel, id === 'car' || id === 'spa' ? 1 : 2); this.puff(pos, 30, 7, .17); this.shake = 1;
+    const me = this.me = this.doll('me', this.heroPts, V(0, 0, -1), this.hero, vel, id === 'car' || id === 'spa' ? 1 : 2); this.puff(pos, 30, 7, .17); this.shake = 1;
     const drag = (d, i, k) => { const P = d.P[i], O = d.O[i]; O.lerp(P, k); };
     if (id === 'spa') { const o = W(TARGET_S + 4, TARGET_X[0]); me.extra = d => { for (let i = 0; i < 11; i++) { const P = d.P[i], x = P.x - o.x, z = P.z - o.z, r = Math.hypot(x, z); if (P.y < o.y + .85 && r < 3.6) { me.in = true; drag(d, i, .05); P.y += .0021 * (i < 2 ? 1.5 : .9); } if (me.in && r > 2.7) { P.x = o.x + x / r * 2.7; P.z = o.z + z / r * 2.7; } } }; }
     if (id === 'car') { const o = W(TARGET_S + 2.7, TARGET_X[4]); me.extra = d => { if (d.P[1].y < o.y + 2.3) me.in = true; if (me.in) for (const i of [0, 1, 2]) { d.P[i].x += (o.x - d.P[i].x) * .1; d.P[i].z += (o.z - d.P[i].z) * .1; if (i === 2) d.P[2].y = Math.max(d.P[2].y, o.y + 1.45); if (i === 0) d.P[0].y = Math.min(d.P[0].y, o.y + 1); } if (me.in) for (const i of [7, 8, 9, 10]) d.P[i].y += .0022; }; }
@@ -129,7 +130,7 @@ export class View {
     const f = this.f, K = this.kit, step = 60, y0 = 8.5;
     for (let k = Math.floor((s - 30) / step); k * step < Math.min(s + 200, FINISH + 40); k++) { if (k < 0) continue; const z = k * step, x = half(z) + 4.2; const a = W(z, x, -1), b = W(z, x, y0); K.rod(a, b, .2, STEEL); f.set(b); f.box(0, 0, 0, 3, .25, .3, STEEL); if (z < FINISH) { const c = W(z + step, x, y0); for (const d of [-1.3, 1.3]) K.rod(b.clone().add(V(d, 0, 0)), c.clone().add(V(d, 0, 0)), .03, DARK); } }
     const sp = 20, off = (t * 2.2) % sp; this.riders = [];
-    for (let k = Math.floor((s - 20) / sp); k * sp < Math.min(s + 130, FINISH); k++) { const z = k * sp - off; if (z < 1) continue; const a0 = Math.floor(z / step) * step, u = (z - a0) / step, xA = half(a0) + 4.2, xB = half(a0 + step) + 4.2, A = W(a0, xA, y0), B = W(a0 + step, xB, y0), c = A.lerp(B, u); c.x -= 1.3; K.rod(c, c.clone().add(V(0, -1.5, 0)), .04, STEEL); f.set(c, Math.PI); f.box(0, -1.9, 0, 1.5, .1, .5, 0xe03131); f.box(0, -1.5, -.25, 1.5, .7, .08, 0xe03131); const h = (k * 7 + Math.floor(t * 2.2 / sp) * 7) % 11; if (h % 4) { const ff = this.f2.set(c.clone().add(V(0, -2.1, 0)), Math.PI), P = posed(ff, 'sit', t + k); person(K, P, V(0, 0, 1), mixlook(Math.abs(h) + 2, { gear: 'ski' })); this.riders.push(P[0]); } }
+    for (let k = Math.floor((s - 20) / sp); k * sp < Math.min(s + 130, FINISH); k++) { const z = k * sp - off; if (z < 1) continue; const a0 = Math.floor(z / step) * step, u = (z - a0) / step, xA = half(a0) + 4.2, xB = half(a0 + step) + 4.2, A = W(a0, xA, y0), B = W(a0 + step, xB, y0), c = A.lerp(B, u); c.x -= 1.3; K.rod(c, c.clone().add(V(0, -1.5, 0)), .04, STEEL); f.set(c, Math.PI); f.box(0, -1.9, 0, 1.5, .1, .5, 0xe03131); f.box(0, -1.5, -.25, 1.5, .7, .08, 0xe03131); const h = (k * 7 + Math.floor(t * 2.2 / sp) * 7) % 11; if (h % 4) { const ff = this.f2.set(c.clone().add(V(0, -2.1, 0)), Math.PI), P = posed(ff, 'sit', t + k); person(K, P, V(0, 0, 1), mixlook(Math.abs(h) + 2, { gear: 'ski' })); this.riders.push({ k, p: P[0].clone() }); } }
     const night = this.world.night; let g = 0;
     for (let k = Math.floor((s - 10) / 45); g < 10 && k * 45 < s + 190; k++) { const z = k * 45 + 20; if (z < 0 || z > FINISH + 90) continue; const x = -(half(z) + 1.8), a = W(z, x, 0), b = W(z, x, 7.5); K.rod(a, b, .11, 0x5f6b80); f.set(b, Math.PI / 2, .5); f.box(0, 0, .3, 1.2, .5, .25, DARK); f.glow(0, 0, .46, .5, .18, .05, night > .2 ? 0xfff6d5 : 0xc9d3e0); const sp = this.world.glows[g++]; sp.position.copy(b); sp.material.opacity = night * .8; sp.visible = night > .05; }
     for (; g < 10; g++) this.world.glows[g].visible = false;
@@ -165,9 +166,9 @@ export class View {
     this.lean += ((p.vx || 0) * .05 - this.lean) * Math.min(1, dt * 10);
     const fwd = V(Math.sin(this.lean * .9), -sl * (p.y > 0 ? .2 : 1), -Math.cos(this.lean * .9)).normalize();
     if (!me) {
-      const look = { ...HERO, shout: Math.max(this.shoutK, .25 + Math.min(.5, p.v / 50)) };
+      const look = { ...this.hero, shout: Math.max(this.shoutK, .25 + Math.min(.5, p.v / 50)) };
       if (mode === 'end' && this.endId === 'patrol') {                            // 썰매 하산
-        p.s += 5 * dt; f.set(W(p.s, p.x, .05), 0, sl); f.box(0, .2, 0, .9, .16, 2.3, 0xe03131); f.box(0, .5, .05, .72, .3, 1.7, 0xffd43b); person(K, posed(this.f2.set(W(p.s, p.x, .2), Math.PI, -sl), 'lie', t), V(0, 1, 0), { ...HERO, gear: '', long: 0 });
+        p.s += 5 * dt; f.set(W(p.s, p.x, .05), 0, sl); f.box(0, .2, 0, .9, .16, 2.3, 0xe03131); f.box(0, .5, .05, .72, .3, 1.7, 0xffd43b); person(K, posed(this.f2.set(W(p.s, p.x, .2), Math.PI, -sl), 'lie', t), V(0, 1, 0), { ...this.hero, gear: '', long: 0 });
         const P = posed(this.f2.set(W(p.s + 2.6, p.x), 0), 'ski', t); person(K, P, V(0, -sl, -1).normalize(), { top: 0xe03131, pants: 0x212529, hat: 0xffffff, goggle: 0x25262c, gear: 'ski', skis: 0xffffff }); this.f2.set(P[1]); this.f2.box(0, -.15, -.26, .3, .09, .03, 0xffffff); this.f2.box(0, -.15, -.26, .09, .3, .03, 0xffffff); for (const x of [-.35, .35]) K.rod(W(p.s + 1, p.x + x, .35), P[x < 0 ? 4 : 6], .03, STEEL);
       } else if (!(sim.inv > 0 && run && Math.sin(t * 40) > .3)) {
         const pose = mode === 'end' && this.endId === 'stop' ? 'hands' : mode === 'title' ? 'plow' : p.y > .15 ? 'fly' : 'panic';
@@ -179,7 +180,7 @@ export class View {
     // 눈보라와 자국
     if (run && p.y <= 0 && p.v > 3) { const k = Math.abs(p.vx) / 9; if (Math.random() < .35 + k) this.puff(W(s - .5, p.x + (Math.random() - .5) * .8 - p.vx * .04, .12), 1 + Math.round(k), 2.5 + k * 3.5, .13 + k * .1); }
     if (p.y <= 0 && (run || this.endId === 'road') && (!this.tPts.length || s - this.tPts.at(-1)[0] > .45)) { this.tPts.push([s, p.x]); if (this.tPts.length > this.trail.N) this.tPts.shift(); const a = this.trail.geometry.attributes.position; this.tPts.forEach(([ts, tx], i) => { [-.43, -.28, .28, .43].forEach((d, j) => { const v = W(ts, tx + d, .03); a.setXYZ(i * 4 + j, v.x, v.y, v.z); }); }); a.needsUpdate = true; this.trail.geometry.setDrawRange(0, Math.max(0, (this.tPts.length - 1) * 12)); } if (!this.tPts.length) this.trail.geometry.setDrawRange(0, 0);
-    let thud = 0; for (const d of this.dolls) { const h = d.step(dt, solid); if (d.key === 'me') thud = h; if (h > 3) this.puff(d.P[2], 3, 3, .2); person(K, d.P, d.f, d.L, true); } this.dolls = this.dolls.filter(d => d.key === 'me' || -d.P[2].z > s - 30); this.thud = thud;
+    let thud = 0; for (const d of this.dolls) { const h = d.step(dt, solid); if (d.key === 'me') thud = h; if (d.ent) (d.ent.head ||= V()).copy(d.P[0]); if (h > 3) this.puff(d.P[2], 3, 3, .2); person(K, d.P, d.f, d.L, true); } this.dolls = this.dolls.filter(d => d.key === 'me' || -d.P[2].z > s - 30); this.thud = thud;
     for (const j of this.junk) { j.t += dt; j.v.y -= 13 * dt; j.p.addScaledVector(j.v, dt); const g = solid(j.p.x, j.p.z) + .06; if (j.p.y < g) { j.p.y = g; j.v.y *= -.35; j.v.x *= .7; j.v.z *= .7; j.w.multiplyScalar(.6); } j.e.x += j.w.x * dt; j.e.y += j.w.y * dt; K.shape(j.kind, j.p, new T.Quaternion().setFromEuler(j.e), j.sx, j.sy, j.sz, j.color); } this.junk = this.junk.filter(j => j.t < j.life);
     for (const q of this.puffs) { q.t += dt; q.v.y -= 6 * dt; q.p.addScaledVector(q.v, dt); const k = q.z * (1 - q.t / q.l); if (k > 0) K.shape('p', q.p, ID, k, k, k, q.color); } this.puffs = this.puffs.filter(q => q.t < q.l);
     K.end(); this.camera(sim, s, pos, me, real, mode, dt); this.world.update(Math.max(0, s), p.x, this.cam.position, t); this.R.render(this.scene, this.cam);
@@ -197,6 +198,8 @@ export class View {
     c.lookAt(this.look); if (this.shake > 0) { this.shake -= dt * 2; const q = Math.max(0, this.shake) ** 2 * .05; c.rotation.x += (Math.random() - .5) * q; c.rotation.z += (Math.random() - .5) * q * 2; }
     if (mode === 'run' && !me) c.rotateZ(-(p.vx || 0) * .004); if (Math.abs(c.fov - fov) > .05) { c.fov += (fov - c.fov) * Math.min(1, dt * 4); c.updateProjectionMatrix(); }
   }
+  riderAt(k) { return this.riders?.find(r => r.k === k)?.p || null; }
+  pickRider() { const c = this.cam, q = V(), ok = (this.riders || []).filter(r => { q.copy(r.p).project(c); return q.z < 1 && Math.abs(q.x) < .9 && Math.abs(q.y) < .95 && c.position.distanceTo(r.p) < 75; }); return ok.length ? ok[0].k : null; }
   project(v, out) { const q = V().copy(v).project(this.cam); out.x = (q.x * .5 + .5) * innerWidth; out.y = (-q.y * .5 + .5) * innerHeight; out.z = q.z; out.d = this.cam.position.distanceTo(v); return out; }
 }
 const ID = new T.Quaternion();
