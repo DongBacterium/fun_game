@@ -126,7 +126,7 @@ export const POPS = {
 };
 let capIcons = []; export const setCap = a => capIcons = a;
 export function popup(d) {
-  const pc = document.body.dataset.pc; d ||= pick([...POPS[pc], ...POPS.common]); if (os.wins.filter(w => w.pop).length > 8) return; sfx.err();
+  const pc = document.body.dataset.pc; if (!d) { const open = os.wins.map(w => w.title), c = [...POPS[pc], ...POPS.common].filter(q => !open.includes(q.t)); d = pick(c.length ? c : POPS.common); } if (os.wins.filter(w => w.pop).length > 8) return; sfx.err();
   const w = Math.min(330, S.W - 20), h = d.cap ? 330 : d.input || d.bar ? 222 : 186;
   const win = openWin({ title: d.t, icon: ICON[d.ic] ? d.ic : 'info', w, h, x: rnd(8, Math.max(9, S.W - w - 8)), y: rnd(20, Math.max(21, S.H - h - 60)), cls: 'pop', hp: 20, pop: true, build(r, win) {
     const m = E('div', 'msg', ICON[d.ic] + '<p></p>'); m.querySelector('p').textContent = d.m; r.append(m); let ok = null;

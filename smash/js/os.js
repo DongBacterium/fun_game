@@ -22,7 +22,7 @@ export function detach(el, vx = 0, vy = 0) {
   if (el._b || !el.isConnected) return null; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return null;
   const r = el.getBoundingClientRect(), win = el.closest('.win')?._w, cs = getComputedStyle(el);
   const ph = E('span'); ph.style.cssText = `width:${w}px;height:${h}px;flex:${cs.flex};visibility:hidden;display:inline-block;grid-column:${cs.gridColumn}`; if (cs.position === 'absolute') ph.style.display = 'none'; el.replaceWith(ph);
-  if (win) { const c = getComputedStyle(win.el); el.style.color ||= c.color; }
+  if (win) { const c = getComputedStyle(win.el); el.style.color ||= c.color; } if (/^(LI|H2|P)$/.test(el.tagName)) el.classList.add('scrap');
   return addBody(el, r.left + r.width / 2 - S.ox, r.top + r.height / 2 - S.oy, w, h, win ? win.a : 0, { vx, vy, va: rnd(-5, 5), keep: el.classList.contains('ico') || el.id === 'start' || el.id === 'clock', tag: el.classList.contains('ico') ? 'icon' : 'part' });
 }
 function stepBodies(dt) {
