@@ -45,13 +45,13 @@ function build() {
   hamIn ||= models.hamster(); hamIn.userData.b = 0; scene.add(hamIn); built = [W, H];
 }
 export function resizeInside() {
-  const pr = Math.min(devicePixelRatio || 1, 1.25); R.setPixelRatio(pr); R.setSize(S.W, S.H, false); rt.setSize(S.W * pr, S.H * pr);
+  const pr = Math.min(devicePixelRatio || 1, 1.25) * (S.low ? .66 : 1); R.setPixelRatio(pr); R.setSize(S.W, S.H, false); rt.setSize(S.W * pr, S.H * pr);
   fitCamera(cam, S.W, S.H, S.W / 2, S.H / 2); quad.material.uniforms.px.value.set(1 / S.W, 1 / S.H);
   if (Math.abs(built[0] - S.W) > 80 || Math.abs(built[1] - S.H) > 80) build();
 }
 export function renderInside(t, dt) {
   if (!inside.active) { if (skip !== -1) { R.clear(); skip = -1; } return; }
-  if (++skip % 2) return; dt *= 2;
+  const every = S.low ? 4 : 2; if (++skip % every) return; dt *= every;
   for (const f of fans) f.rotation.z += dt * 9; for (const l of leds) l.visible = Math.sin(t * 5 + l.userData.p) > (l.userData.keep ? -.9 : 0);
   const h = inside.ham; hamIn.visible = h.mode !== 'out';
   if (h.mode === 'wheel') { wheel.rotation.z += dt * 5.5; hamIn.position.set(inside.wheel.x, -inside.wheel.y - 52, -155); hamIn.rotation.y += (1.25 - hamIn.rotation.y) * .2; hamIn.scale.setScalar(1.1); poseHamster(hamIn, t, true); }

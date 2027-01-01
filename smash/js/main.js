@@ -13,7 +13,7 @@ import { models, T } from './models.js';
 import { PCS } from './art.js';
 const $ = s => document.querySelector(s), body = document.body; const UNLOCK = 10;
 let pc = PCS[gags.save.pc % PCS.length], weapon = null, last = null, held = null, tools = [], popT = 5, started = false, told90 = false;
-os.apps = APPS; os.real = !!shell; if (os.real) { body.classList.add('real'); os.popups = false; os.autofix = false; $('#bFix').hidden = $('#bQuit').hidden = false; pc = PCS[0]; }
+os.apps = APPS; os.real = !!shell; if (os.real) { body.classList.add('real'); os.popups = false; $('#bFix').hidden = $('#bQuit').hidden = false; pc = PCS[0]; }
 function openApp(id) { const a = APPS[id]; if (!a) return; sfx.click(); if (os.nuked) gags.got('nuke'); const ex = os.wins.find(w => w.app === id); if (ex) { ex.min = false; ex.el.hidden = false; front(ex); return ex; } return openWin({ app: id, title: a.name, icon: a.icon || id, w: a.w, h: a.h, cls: a.cls, build: a.build }); }
 setOpen(openApp); os.openRandom = () => openApp(pick(Object.keys(APPS)));
 os.onEvent = (k, v) => { if (k === 'hole') ham.onHole(v); else if (k === 'hit') ham.say('hit'); else if (k === 'pop') ham.say('pop'); else if (k === 'icon') ham.say('icon'); else if (k === 'seed') ham.seed(); else if (k === 'peek') ham.say('poke', true); };
@@ -56,7 +56,7 @@ function start() { audio.start(); audio.set(!gags.save.mute); $('#bSound').textC
 function place(dt) { if (held && weapon) { held.visible = ptr.over && started; if (held.visible) weapon.frame(held, dt); } }
 let prev = 0, mon = $('#monitor');
 function loop(now) {
-  requestAnimationFrame(loop); let dt = Math.min(.05, (now - prev) / 1000) || .016; prev = now; frame(dt);
+  requestAnimationFrame(loop); let dt = Math.min(.05, (now - prev) / 1000) || .016; prev = now; frame(dt); adapt(dt);
 }
 function frame(dt) {
   S.time += dt; const k = S.hit > 0 ? .08 : 1; S.hit = Math.max(0, (S.hit || 0) - dt); const d = dt * k;
@@ -67,7 +67,9 @@ function frame(dt) {
   if (S.shake > .3) { mon.style.transform = `translate(${rnd(-S.shake, S.shake).toFixed(1)}px,${rnd(-S.shake, S.shake).toFixed(1)}px) rotate(${rnd(-S.shake, S.shake) * .02}deg)`; S.shake *= Math.exp(-dt * 9); } else if (S.shake) { S.shake = 0; mon.style.transform = ''; }
   if (!noDraw) { renderInside(S.time, dt); renderStage(); }
 }
-let noDraw = false;
+let noDraw = false, slowT = 0;
+// 느린 컴퓨터면 3D 해상도를 낮춘다. 글자와 창은 그대로 선명하다.
+function adapt(dt) { if (S.low || !started || document.hidden) return; slowT = Math.max(0, slowT + (dt > .03 ? dt : -dt * 1.5)); if (slowT > 3) { S.low = true; resizeStage(); resizeInside(); } }
 function resize() { mon.style.transform = ''; resizeStage(); dmg.resize(); resizeInside(); if (started) ham.home(); }
 initStage(); initInside(maskC); resize(); initWeapons(); ham.init(); buildRack(); desk(); $('#stickN').textContent = gags.count(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 120); });
 function title() {

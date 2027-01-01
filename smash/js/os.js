@@ -19,9 +19,9 @@ export function addBody(el, x, y, w, h, a = 0, o = {}) {
 export function dropBody(b) { const i = os.bodies.indexOf(b); if (i >= 0) os.bodies.splice(i, 1); b.el.remove(); }
 const draw = b => { b.el.style.transform = `translate(${(b.x - b.w / 2).toFixed(1)}px,${(b.y - b.h / 2).toFixed(1)}px) rotate(${b.a.toFixed(3)}rad)${b.sc && b.sc !== 1 ? ` scale(${b.sc.toFixed(3)})` : ''}`; };
 export function detach(el, vx = 0, vy = 0) {
-  if (el._b || !el.isConnected) return null; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return null;
+  if (el._b || !el.isConnected) return null; let w = el.offsetWidth; const h = el.offsetHeight, W0 = w; if (!w || !h) return null; if (/^(LI|H2|P)$/.test(el.tagName)) { const g = document.createRange(); g.selectNodeContents(el); w = Math.min(w, g.getBoundingClientRect().width + 20); }
   const r = el.getBoundingClientRect(), win = el.closest('.win')?._w, cs = getComputedStyle(el);
-  const ph = E('span'); ph.style.cssText = `width:${w}px;height:${h}px;flex:${cs.flex};visibility:hidden;display:inline-block;grid-column:${cs.gridColumn}`; if (cs.position === 'absolute') ph.style.display = 'none'; el.replaceWith(ph);
+  const ph = E('span'); ph.style.cssText = `width:${W0}px;height:${h}px;flex:${cs.flex};visibility:hidden;display:inline-block;grid-column:${cs.gridColumn}`; if (cs.position === 'absolute') ph.style.display = 'none'; el.replaceWith(ph);
   if (win) { const c = getComputedStyle(win.el); el.style.color ||= c.color; } if (/^(LI|H2|P)$/.test(el.tagName)) el.classList.add('scrap');
   return addBody(el, r.left + r.width / 2 - S.ox, r.top + r.height / 2 - S.oy, w, h, win ? win.a : 0, { vx, vy, va: rnd(-5, 5), keep: el.classList.contains('ico') || el.id === 'start' || el.id === 'clock', tag: el.classList.contains('ico') ? 'icon' : 'part' });
 }
