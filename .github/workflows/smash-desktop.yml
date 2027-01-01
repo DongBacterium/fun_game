@@ -25,9 +25,12 @@ jobs:
         continue-on-error: true
         env: { SMASH_TEST: './smoke.cjs' }
         run: npx electron . --enable-unsafe-swiftshader
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: 'smoke-${{ matrix.os }}', path: smash/desktop/dist/smoke-*.png, if-no-files-found: ignore }
+      - name: 점검 화면을 smash-smoke 브랜치에 보관
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke" && cp dist/smoke-*.png "$RUNNER_TEMP/smoke/" && cd "$RUNNER_TEMP/smoke" && git init -q -b x && git add . 
+          git -c user.name=smoke -c user.email=noreply@github.com commit -qm "smoke ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" x:refs/heads/smash-smoke/${{ matrix.os }}
       - run: npm run dist
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - run: ls -la dist
