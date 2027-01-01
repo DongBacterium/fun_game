@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>찍먹 번지</title>
+<meta name="claude:search" content="찍먹 번지: 음식이 면발을 묶고 소스 그릇으로 뛰어내리는 3D 번지점프 게임. 꾹 누르면 떨어지고 떼면 면발이 잡아 주며, 손님이 주문한 만큼만 소스에 찍으면 성공이다. 주문 30개, 끝없는 주문, 음식과 소스 궁합을 모으는 맛 도감이 있는 밝고 우스운 한 손가락 아케이드 게임.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="군만두가 면발 묶고 간장으로 뛰어내린다. 한 손가락 번지점프 게임.">
+<meta name="theme-color" content="#1f9d78">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-screen="title">
+<canvas id="view" aria-label="게임 화면"></canvas>
+<div id="speed"></div>
+<div id="hud">
+  <div id="ticket"></div>
+  <div id="right"><div id="strands" role="img" aria-label="남은 면발"></div><div id="seeds"></div><div id="score"></div></div>
+  <div id="timer"><i></i></div>
+  <button id="pause" aria-label="메뉴로 나가기"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <div id="tip"></div>
+</div>
+<div id="bubble" role="status"></div>
+<div id="pop"></div>
+<section id="title">
+  <h1><span>찍먹</span><span>번지</span></h1>
+  <div class="foot">
+    <button id="go" class="big"></button>
+    <div class="row"><button id="b-endless">끝없는 주문</button><button id="b-course">코스</button><button id="b-dex">맛 도감</button></div>
+    <div class="row thin"><button id="b-snd"></button><button id="b-inst" hidden>앱으로 설치</button></div>
+  </div>
+</section>
+<section id="result"><div class="card"><div id="stars"></div><h2 id="r-title"></h2><p id="r-text"></p><p id="r-sub"></p><div class="row"><button id="r-alt"></button><button id="r-go" class="big"></button></div></div></section>
+<section id="sheet"><header><h2 id="s-title"></h2><button id="s-close" aria-label="닫기"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></header><div id="s-body"></div></section>
+<div id="load">소스 데우는 중…</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
