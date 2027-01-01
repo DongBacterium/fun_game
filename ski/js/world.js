@@ -18,11 +18,16 @@ const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.
 export const W = (s, x, y = 0, out = V()) => out.set(x + cx(s), ground(s, x) + y, -s);
 export const groundAt = (wx, wz) => ground(-wz, wx - cx(-wz));
 
+const drawn = [];
+export const redrawSigns = () => drawn.forEach(f => f());   // 글꼴이 늦게 도착하면 다시 그린다
 export function textTex(lines, o = {}) {
-  const c = document.createElement('canvas'); c.width = o.w || 512; c.height = o.h || 128; const g = c.getContext('2d');
-  g.fillStyle = o.bg || '#fff'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach(([t, size, color, y]) => { g.fillStyle = color; let z = size; do { g.font = z >= 80 || size >= 80 ? `${z}px "Gasoek One", sans-serif` : `800 ${z}px "Gothic A1", sans-serif`; z -= 2; } while (g.measureText(t).width > c.width * .92); g.fillText(t, c.width / 2, y * c.height); });
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+  const c = document.createElement('canvas'); c.width = o.w || 512; c.height = o.h || 128; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  const draw = () => {
+    g.fillStyle = o.bg || '#fff'; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const [text, size, color, y] of lines) { g.fillStyle = color; let z = size; do { g.font = size >= 80 ? `${z}px "Gasoek One", sans-serif` : `800 ${z}px "Gothic A1", sans-serif`; z -= 2; } while (g.measureText(text).width > c.width * .92); g.fillText(text, c.width / 2, y * c.height); }
+    t.needsUpdate = true;
+  };
+  draw(); drawn.push(draw); return t;
 }
 export const sign = (lines, w, h, o) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: textTex(lines, o), side: T.DoubleSide, fog: o?.fog !== false }));
 

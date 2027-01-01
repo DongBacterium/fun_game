@@ -1,8 +1,9 @@
 // 입력, 화면 전환, 말풍선. 규칙은 sim.js, 그림은 view.js, 글은 data.js
 import { Sim } from './sim.js';
 import { View, HERO } from './view.js';
+import { redrawSigns } from './world.js';
 import { cx } from './terrain.js';
-import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH, LAW_EXTRA, CRASH_CHAT, DAYS, BASE_TALK } from './data.js';
+import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH, LAW_EXTRA, CRASH_CHAT, DAYS, BASE_TALK, BOARDS } from './data.js';
 import * as snd from './audio.js';
 const { sfx, song } = snd, $ = id => document.getElementById(id), pick = a => a[Math.random() * a.length | 0];
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
@@ -12,9 +13,12 @@ const KEY = 'ski-nostop-v1'; let save = { best: 0, plays: 0, met: {}, ends: {}, 
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
-// 표지판을 캔버스에 그리므로 글꼴을 먼저 기다린다
-await Promise.race([Promise.all([document.fonts.load('40px "Gasoek One"', '리프트줄노천탕매점주차장상급중초코스여기서멈추세요년지동계워크숍눈사람서울다음휴게소'), document.fonts.load('800 40px "Gothic A1"', '가나다 강습은 산 아래에서')]).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
 const view = new View($('c')); let sim = new Sim(1), mode = 'title', slow = 1, crash = null, acc = 0, hold = 0;
+
+{ // 표지판은 캔버스 그림이라 글꼴이 도착하면 다시 그린다
+  const all = [...SECTIONS.map(c => c.name), ...BOARDS.flat(), '여기서멈추세요노천탕리프트줄10년지기매점주차장서울168km다음휴게소42km(주)눈사람상사동계워크숍'].join('');
+  Promise.all([document.fonts.load('40px "Gasoek One"', all), document.fonts.load('800 40px "Gothic A1"', all)]).then(redrawSigns, () => { });
+}
 
 // ── 입력 ──
 const keys = new Set(), touch = new Map();
