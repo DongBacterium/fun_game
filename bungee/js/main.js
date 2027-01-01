@@ -26,7 +26,7 @@ const hemi = new T.HemisphereLight(0xffffff, 0x9a6f55, 0.35), sun = new T.Direct
 sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 13, bottom: -13, near: 1, far: 60 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04;
 let W = 1, Hh = 1, ratio = Math.min(devicePixelRatio || 1, 2), dist = 26;
 function resize() { W = innerWidth; Hh = innerHeight; R.setPixelRatio(ratio); R.setSize(W, Hh, false); cam.aspect = W / Hh; dist = clamp(6.3 / (Math.tan(25 * Math.PI / 180) * cam.aspect), 23, 40); cam.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+addEventListener('resize', () => { resize(); if (screen === 'title') titleText(); }); resize();
 
 // ---------- 한 판의 무대 ----------
 let stage = null, sim = null, food = null, guest = null, lv = null, mode = 'course', idx = 0, screen = 'title';
@@ -97,7 +97,7 @@ function startLab(f) {
   A.setTune(3); buildStage({ c: FKEYS.indexOf(f) % 5, food: f, guest: pick(Object.keys(GUESTS).slice(0, 7)), H: 30, lab: true, dips: [{ free: true }], bowls: pool.map((s, i) => ({ s, x: (i - 1) * 4 })), seeds: [] }); show('play'); pan = 1; say(pick(FOODS[f].scare), 2000);
 }
 function toTitle() { A.hush(); mode = 'course'; idx = nextOrder(); A.setTune(ORDERS[idx].c); buildStage(ORDERS[idx]); say(''); show('title'); titleText(); }
-function titleText() { const done = Object.keys(save.stars).length; $('go').innerHTML = done >= ORDERS.length ? '처음부터 다시<small>찍먹의 왕, 돌아오다</small>' : `${done ? '이어서' : ''} 뛰어내리기<small>${COURSES[ORDERS[idx].c].name} ${idx % 5 + 1}번째 주문</small>`; $('b-snd').textContent = save.mute ? '소리 켜기' : '소리 끄기'; $('b-endless').textContent = save.best ? `끝없는 주문 ${save.best}점` : '끝없는 주문'; $('b-daily').textContent = save.daily.d === today() ? `오늘의 주문 ${save.daily.s}점` : '오늘의 주문'; }
+let footTop = 600; function titleText() { requestAnimationFrame(() => { const r = document.querySelector('.foot').getBoundingClientRect(); if (r.top) footTop = r.top; document.body.style.setProperty('--say', `${Hh - footTop + 40 + 2.8 * Hh / (2 * dist * 0.72 * Math.tan(25 * Math.PI / 180))}px`); }); const done = Object.keys(save.stars).length; $('go').innerHTML = done >= ORDERS.length ? '처음부터 다시<small>찍먹의 왕, 돌아오다</small>' : `${done ? '이어서' : ''} 뛰어내리기<small>${COURSES[ORDERS[idx].c].name} ${idx % 5 + 1}번째 주문</small>`; $('b-snd').textContent = save.mute ? '소리 켜기' : '소리 끄기'; $('b-endless').textContent = save.best ? `끝없는 주문 ${save.best}점` : '끝없는 주문'; $('b-daily').textContent = save.daily.d === today() ? `오늘의 주문 ${save.daily.s}점` : '오늘의 주문'; }
 
 const STAR = on => `<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3 1.7 9.3l7.2-.9z" fill="${on ? '#ffc21f' : '#e6ddd3'}" stroke="${on ? '#b36a00' : '#cfc3b6'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 let primary = null, alt = null, shownAt = 0;
@@ -116,7 +116,7 @@ function served() {
     A.sfx.good(st); save.seeds += sim.got; const head = pick(REACT[['', last.err < 0 ? 'bland' : 'salty', 'good', 'perfect'][st]]);
     if (mode === 'daily') { store(); return dailyNext(st, head, line.slice(1)); }
     if (mode === 'endless') { run.combo = st === 3 ? run.combo + 1 : 0; const add = (st * 100 + lv.H + sim.got * 20) * (1 + Math.min(run.combo, 9) * 0.1) * rs.length | 0; run.score += add; run.n++; if (run.score > save.best) save.best = run.score; store(); result({ stars: st, title: head, text: line.slice(1), sub: `${pct}. +${add}점` + (run.combo > 1 ? `, 완벽 ${run.combo}번 연속` : ''), go: '다음 손님', goFn: nextEndless, altT: '그만' }); return; }
-    save.stars[idx] = Math.max(save.stars[idx] || 0, st); store(); const end = idx === 29;
+    save.stars[idx] = Math.max(save.stars[idx] || 0, st); store(); const end = idx === 29; if (end) for (const c of [0xffd23f, 0x3dff7e, 0xff5fa2, 0x49b8ff]) burst(0, lv.H + 7, 1, c, 16, 9, 11);
     result({ stars: st, title: end ? '찍먹의 승리!' : head, text: end ? '부먹 대마왕이 조용히 간장을 찍었다. 달나라 식당이 열렸어요!' : line.slice(1), sub: note + pct, go: end ? '축하 받기' : !ORDERS[idx + 1] ? '집에 가기' : ORDERS[idx + 1].c !== lv.c ? '다음 코스로' : '다음 주문', goFn: () => end || !ORDERS[idx + 1] ? toTitle() : startOrder(idx + 1), altT: '다시', altFn: () => startOrder(idx) }); return;
   }
   store(); lose(pick(REACT[last.tag] || REACT.wrong), last.tag === 'wrong' ? line.slice(1) : `${SAUCES[last.sauce].name} ${want().p}% 주문에 ${Math.round(last.coat * 100)}%`, last.tag === 'wrong' ? note + `주문은 ${SAUCES[want().s].name}이었어요` : '');
@@ -173,14 +173,14 @@ const buzz = v => { try { navigator.vibrate?.(v); } catch {} };
 const shakeBy = v => { if (!calm) shake = Math.max(shake, v); };
 function events() {
   for (const e of sim.events.splice(0)) {
-    if (e.type === 'jump') { A.sfx.jump(); A.scream(FOODS[lv.food].pitch); pop('번지!'); say(''); }
+    if (e.type === 'jump') { A.sfx.jump(); A.scream(FOODS[lv.food].pitch); pop(sim.catches || sim.dip || Math.random() < 0.4 ? '번지!' : pick(['으아아!', '엄마야!', '나 간다!', '살려 줘!', '유언은 찍먹!'])); say(''); }
     if (e.type === 'let') { A.scream(FOODS[lv.food].pitch); }
     if (e.type === 'chicken') { A.hush(); say(pick(['아직 마음의 준비가…', '방금 건 연습이야.', '신발 끈 좀 묶고.', '높이만 확인해 본 거야.']), 1500); }
     if (e.type === 'catch') { A.hush(); A.sfx.boing(); buzz(25); hud(); }
     if (e.type === 'splash') { buzz(40); const b = lv.bowls[e.b]; A.hush(); A.sfx.splash(); burst(sim.x, SURF + 0.3, 0, SAUCES[b.s].color, 22, 4, 5 + e.v * 0.35); shakeBy(0.35); stage.bowls[e.b].ripple = 1; }
     if (e.type === 'thud') { A.sfx.thud(); shakeBy(0.5); }
     if (e.type === 'seed') { A.sfx.seed(sim.got); hud(); stage.seeds[sim.seeds.findIndex(s => s.x === e.x && s.y === e.y)].visible = false; burst(e.x, e.y, 0, 0xffe28a, 5, 3, 3); }
-    if (e.type === 'dipped') { paint(); if (sim.state !== 'done') { A.sfx.ping(); pop(e.stars === 3 ? '완벽!' : e.stars === 2 ? '좋아!' : '아슬!', '#ffe14d'); hud(); } }
+    if (e.type === 'dipped') { paint(); if (e.coat > 0.95) say(pick(['꼬르륵…', '앞이 안 보여!', '완전 잠수!']), 900); else if (e.stars) say(pick(['어푸!', '앗 차거!', '딱 좋은 온도네.', '발만 담갔어.']), 900); if (sim.state !== 'done') { A.sfx.ping(); pop(e.stars === 3 ? '완벽!' : e.stars === 2 ? '좋아!' : '아슬!', '#ffe14d'); hud(); } }
     if (e.type === 'served') { slurp = { t: 0, x: sim.x, y: sim.y, bit: false }; A.sfx.slurp(); if (lv.dips.length === 1 && sim.stars() === 3 && !lv.lab) pop('완벽!', '#ffe14d'); }
     if (e.type === 'fail') { A.hush(); dead = { why: e.why, t: 0, x: sim.x, y: sim.y }; pop(FAILS[e.why][0], '#ffb0a0'); shakeBy(0.6); ({ splat: A.sfx.splat, fly: A.sfx.fly, pour: A.sfx.pour, bite: A.sfx.bite }[e.why] || A.sfx.bad)(); if (e.why === 'splat') burst(sim.x, 0.3, 0, 0xf0c070, 16, 6, 5); if (e.why === 'pour') burst(sim.x, sim.y + 2, 0, 0xe8821a, 22, 5, 5); }
   }
@@ -243,7 +243,7 @@ function frame(dt) {
 }
 function camera(dt, fx, fy, falling) {
   const top = lv.H; let py, ly, px = fx * 0.25, lx = fx * 0.25, d = dist, rate = 6;
-  if (screen === 'title' || (screen === 'result' && !(dead && dead.why === 'splat')) || slurp) { const port = W < Hh; ly = top + (port ? 3.6 : 3.1); py = ly + 1.2; d = dist * (port ? 0.72 : 0.62); if (screen === 'title') { lx = px = 0; if (port) ly -= 0.8; else { lx = px = -4.6; ly -= 0.6; } px += Math.sin(clock * 0.4) * 1.5; } else if (screen === 'result') { ly -= port ? 2.2 : 1.6; py -= port ? 1.8 : 1.2; } if (slurp && screen === 'play') { const u = clamp(slurp.t / 0.95, 0, 1); if (u < 0.6) { ly = fy; py = fy + 4; d = dist; } rate = 9; } }
+  if (screen === 'title' || (screen === 'result' && !(dead && dead.why === 'splat')) || slurp) { const port = W < Hh; ly = top + (port ? 3.6 : 3.1); py = ly + 1.2; d = dist * (port ? 0.72 : 0.62); if (screen === 'title') { lx = px = 0; if (port) { const u = 2 * d * Math.tan(25 * Math.PI / 180) / Hh; ly = top - (Hh / 2 - footTop + 40) * u; py = ly + 1.2; } else { lx = px = -4.6; ly -= 0.6; } px += Math.sin(clock * 0.4) * 1.5; } else if (screen === 'result') { ly -= port ? 2.2 : 1.6; py -= port ? 1.8 : 1.2; } if (slurp && screen === 'play') { const u = clamp(slurp.t / 0.95, 0, 1); if (u < 0.6) { ly = fy; py = fy + 4; d = dist; } rate = 9; } }
   else if (dead) { ly = Math.max(5, fy + 0.5); py = ly + 4; d = dist * 0.75; if (screen === 'result') ly -= 3; }
   else if (pan > 0) { pan -= dt / 1.9; const u = clamp(1 - pan, 0, 1), e = u < 0.45 ? 0 : (u - 0.45) / 0.55, s = e * e * (3 - 2 * e); ly = 6 + (top - 4 - 6) * s; py = ly + 5; rate = 30; lx = px = 0; }
   else { const ready = sim.state === 'ready' && sim.anchor === top; ly = Math.max(7.5, fy - (ready ? 3 : falling ? 7.5 : 5)); py = ly + (ready ? 7 : 5.5); if (fy < 14) d = dist * 0.94; rate = falling ? 9 : 6; }

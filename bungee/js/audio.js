@@ -5,13 +5,13 @@ export function initAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   try { ac = new C(); } catch { return; }
-  const comp = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(comp); comp.connect(ac.destination);
-  music = ac.createGain(); music.gain.value = 0.2; music.connect(master);
+  const comp = ac.createDynamicsCompressor(); master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(comp); comp.connect(ac.destination);
+  music = ac.createGain(); music.gain.value = 0.55; music.connect(master);
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.7; const g = ac.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(master); n.start(); wind = { f, g };
   loopT = now() + 0.1; setInterval(seq, 60);
 }
-export function setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : 0.8, now(), 0.02); }
+export function setMuted(m) { muted = m; if (ac) master.gain.setTargetAtTime(m ? 0 : 1, now(), 0.02); }
 export function setWind(v) { if (!ac) return; wind.g.gain.setTargetAtTime(Math.min(0.35, v * 0.35), now(), 0.05); wind.f.frequency.setTargetAtTime(300 + v * 1100, now(), 0.05); }
 function osc(type, f0, f1, dur, vol = 0.3, t0 = 0, out = master) { if (!ac) return; const t = now() + t0, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); return o; }
 function noise(dur, f0, f1, vol = 0.4, t0 = 0, type = 'lowpass', q = 1) { if (!ac) return; const t = now() + t0, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); n.connect(f).connect(g).connect(master); n.start(t, Math.random()); n.stop(t + dur + 0.02); }
@@ -28,8 +28,8 @@ export const sfx = {
   splash: () => { noise(0.45, 2600, 300, 0.55); osc('sine', 260, 70, 0.25, 0.4); for (let i = 0; i < 4; i++) osc('sine', 500 + Math.random() * 500, 1200, 0.07, 0.12, 0.12 + i * 0.07); },
   thud: () => osc('sine', 130, 45, 0.25, 0.6), splat: () => { noise(0.25, 900, 120, 0.8); osc('sine', 160, 40, 0.3, 0.6); },
   seed: n => osc('triangle', 880 * 2 ** ((n % 8) * 2 / 12), 1400 * 2 ** ((n % 8) * 2 / 12), 0.13, 0.22),
-  slurp: () => { noise(0.85, 400, 3400, 0.45, 0, 'bandpass', 4); for (let i = 0; i < 10; i++) osc('sawtooth', 110 + i * 22, 170 + i * 30, 0.05, 0.05, i * 0.08); },
-  crunch: () => { for (let i = 0; i < 6; i++) noise(0.07, 3200, 900, 0.5, i * 0.13 + Math.random() * 0.03, 'bandpass', 1.4); },
+  slurp: () => { noise(0.85, 400, 3400, 1.3, 0, 'bandpass', 4); for (let i = 0; i < 10; i++) osc('sawtooth', 110 + i * 22, 170 + i * 30, 0.05, 0.05, i * 0.08); },
+  crunch: () => { for (let i = 0; i < 6; i++) noise(0.07, 3200, 900, 0.95, i * 0.13 + Math.random() * 0.03, 'bandpass', 1.4); },
   good: n => [0, 4, 7, 12].slice(0, n + 1).forEach((s, i) => osc('triangle', 523 * 2 ** (s / 12), 523 * 2 ** (s / 12), 0.28, 0.25, i * 0.09)),
   bad: () => [[330, 0], [294, 0.17], [220, 0.34]].forEach(([f, t]) => osc('square', f, f * 0.94, 0.26, 0.1, t)),
   pour: () => noise(0.7, 700, 500, 0.5), bite: () => { noise(0.09, 3500, 900, 0.7); noise(0.09, 3000, 800, 0.6, 0.13); }, fly: () => { osc('sawtooth', 210, 260, 0.5, 0.13); }, ping: () => osc('sine', 1320, 1320, 0.16, 0.2),
