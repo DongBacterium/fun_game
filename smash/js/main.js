@@ -65,8 +65,9 @@ function frame(dt) {
   else ham.step(dt, false);
   os.step(d); place(dt); stepStage(d); gags.tick();
   if (S.shake > .3) { mon.style.transform = `translate(${rnd(-S.shake, S.shake).toFixed(1)}px,${rnd(-S.shake, S.shake).toFixed(1)}px) rotate(${rnd(-S.shake, S.shake) * .02}deg)`; S.shake *= Math.exp(-dt * 9); } else if (S.shake) { S.shake = 0; mon.style.transform = ''; }
-  renderInside(S.time, dt); renderStage();
+  if (!noDraw) { renderInside(S.time, dt); renderStage(); }
 }
+let noDraw = false;
 function resize() { mon.style.transform = ''; resizeStage(); dmg.resize(); resizeInside(); if (started) ham.home(); }
 initStage(); initInside(maskC); resize(); initWeapons(); ham.init(); buildRack(); desk(); $('#stickN').textContent = gags.count(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 120); });
 function title() {
@@ -82,4 +83,4 @@ os.real ? title() : bootText(pc, '', title);
 requestAnimationFrame(loop);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 let inst; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; $('#bInstall').hidden = false; }); $('#bInstall').onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $('#bInstall').hidden = true; };
-window.__g = { S, os, dmg, ham, gags, ptr, select, openApp, popup, WEAPONS, TAPE, frame, newPC, inside, get weapon() { return weapon; } };
+window.__g = { frameLogic(dt) { noDraw = true; frame(dt); noDraw = false; }, S, os, dmg, ham, gags, ptr, select, openApp, popup, WEAPONS, TAPE, frame, newPC, inside, get weapon() { return weapon; } };

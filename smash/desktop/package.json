@@ -21,6 +21,6 @@
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }] },
     "nsis": { "artifactName": "smash-setup.${ext}", "oneClick": true, "shortcutName": "컴퓨터 부시기" },
     "portable": { "artifactName": "smash-portable.${ext}" },
-    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.games", "identity": null, "artifactName": "smash-mac.${ext}" }
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.games", "identity": "-", "hardenedRuntime": false, "gatekeeperAssess": false, "artifactName": "smash-mac.${ext}" }
   }
 }
