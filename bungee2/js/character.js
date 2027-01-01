@@ -209,7 +209,7 @@ export class Person {
 
 // 신입의 장갑 낀 손. 손바닥이 -X 를 향한다.
 export function makeHand(color = '#ffffff', sleeve = '#ff7a1a') {
-  const g = new T.Group(), m = toon(color);
+  const g = new T.Group(), m = toon(color); m.userData.glove = 1;
   const palm = part(new T.SphereGeometry(.34, 22, 16), m); palm.scale.set(.5, 1, .95); g.add(palm);
   for (let i = 0; i < 4; i++) { const f = cap(.095, .3, m); f.position.set(-.02, .42 - Math.abs(i - 1.4) * .035, -.24 + i * .165); f.rotation.x = (i - 1.5) * .11; g.add(f); }
   const th = cap(.1, .2, m); th.position.set(-.06, .02, .38); th.rotation.x = .95; g.add(th);

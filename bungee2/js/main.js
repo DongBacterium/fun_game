@@ -152,11 +152,11 @@ const S = { mode: 'title', phase: 'idle', j: null, speed: 1, lives: 3, fade: 1, 
 const act = $('act'), actL = act.firstElementChild;
 const label = (t, cls = '') => { actL.textContent = t; act.className = cls; };
 const toast = t => { $('toast').textContent = t || ''; show('toast', !!t); };
-const hideAll = () => ['title', 'memo', 'report', 'result', 'album', 'viewer', 'credits', 'hud', 'order', 'act', 'toast'].forEach(i => show(i, false));
-function newJumper(c) { S.j?.dispose(); clearProps(); S.j = new Jumper(c); S.photo = null; S.fade = 1; S.ts = 1; say = null; bub.hidden = true; S.handT = 0; }
+const hideAll = () => ['title', 'memo', 'report', 'result', 'album', 'viewer', 'credits', 'hud', 'order', 'act', 'duo', 'heckle', 'toast'].forEach(i => show(i, false));
+function newJumper(c) { S.j?.dispose(); clearProps(); S.j = new Jumper(c); S.photo = null; S.fade = 1; S.ts = 1; hand.traverse(o => { if (o.material?.userData.glove) o.material.color.set('#ffffff'); }); say = null; bub.hidden = true; S.handT = 0; }
 function lives() { $('lives').innerHTML = [0, 1, 2].map(i => `<i class="${i < 3 - S.lives ? 'x' : ''}"></i>`).join(''); }
 
-function goTitle() {
+function goTitle() { 
   S.mode = 'title'; S.phase = 'idle'; hideAll(); show('title'); setPlace(DAYS[Math.min(save.day, DAYS.length - 1)].place);
   $('go').textContent = save.cleared ? '다시 출근하기' : save.day ? `${save.day + 1}일차 출근` : '출근하기';
   const ok = save.day >= 2 || save.cleared; $('endless').disabled = !ok; $('endless').textContent = ok ? (save.best ? `무한 근무 ${save.best}명` : '무한 근무') : '무한 근무 (3일차부터)';
@@ -168,19 +168,32 @@ function startDay(d) {
   $('mDay').textContent = `${d + 1}일차`; $('mPlace').textContent = place.P.name; $('mText').textContent = DAYS[d].memo; show('memo'); S.phase = 'idle'; S.j?.dispose(); S.j = null; clearProps(); bub.hidden = true; Music.level(.5);
 }
 function startEndless() { S.mode = 'endless'; S.i = 0; S.lives = 3; S.stars = []; S.got = []; S.last = null; S.bag = []; hideAll(); next(); }
+const SIDE = ['빨강', '파랑'], SIDE_C = ['#e2321f', '#1668c9'];
+function startVs() { S.mode = 'vs'; S.i = 0; S.lives = 3; S.score = [0, 0]; S.stars = []; S.got = []; S.last = null; S.bag = []; hideAll(); next(); }
+function vsEnd() { const w = S.score[0] > S.score[1] ? 0 : 1; sfx.good(); summary('둘이서 대결', `${SIDE[w]} 승리!`, `최종 점수 <b>${S.score[0]} : ${S.score[1]}</b><span>${SIDE[1 - w]}님, 번데기에 낚이지 마세요.</span>`, '한 판 더', startVs); }
 function next() {
+  if (S.mode === 'vs' && Math.max(...S.score) >= 5) return vsEnd();
   if (S.mode === 'day') { if (S.lives <= 0) return dayEnd(false); if (S.i >= S.list.length) return S.day === DAYS.length - 1 ? startEnding() : dayEnd(true); }
   if (S.mode === 'endless' && S.lives <= 0) return endlessEnd();
   let c; hideAll(); show('hud');
   if (S.mode === 'day') { c = S.list[S.i]; S.lv = Math.min(4, Math.floor(S.day * .55 + S.i * .25)); S.speed = 1 + S.day * .05; S.limit = 1.25 - S.day * .05; $('where').textContent = `${S.day + 1}일차 ${S.i + 1}/${S.list.length}`; }
   else { if (S.i % 5 === 0) { let p; do p = rng.pick(DAYS).place; while (p === place.id); setPlace(p); } if (!S.bag.length) S.bag = rng.shuffle(CUSTOMERS).filter(x => x.id !== S.last); c = S.bag.pop(); S.last = c.id; S.lv = Math.min(4, 1 + Math.floor(S.i / 5)); S.speed = Math.min(1.7, 1 + S.i * .025); S.limit = Math.max(.6, 1.1 - S.i * .02); $('where').textContent = `${S.i}명 밀었음`; }
-  lives(); newJumper(c); S.tut = S.mode === 'day' && S.day === 0 && S.i === 0 && !save.seen; if (S.tut) S.limit = 4;
-  $('who').textContent = `${c.name}, ${c.tag}`; $('sig').textContent = c.rule[0]; $('how').textContent = c.rule[1]; show('order'); show('act'); label('기다려', 'wait'); S.phase = 'enter'; S.t = 0; S.sigAt = 0; Music.level(.14);
+  if (S.mode === 'vs') { S.lv = rng.int(1, 3); S.speed = 1.1; S.limit = 1.6; $('where').textContent = `빨강 ${S.score[0]} : ${S.score[1]} 파랑`; }
+  lives(); show('lives', S.mode !== 'vs'); newJumper(c); S.heck = (S.mode === 'day' && S.day >= 3 || S.mode === 'endless' && S.i >= 5) && rng.f() < .5 ? rng.range(.5, 2.4) : 0; S.tut = S.mode === 'day' && S.day === 0 && S.i === 0 && !save.seen; if (S.tut) S.limit = 4;
+  $('who').textContent = `${c.name}, ${c.tag}`; $('sig').textContent = c.rule[0]; $('how').textContent = c.rule[1]; show('order'); show(S.mode === 'vs' ? 'duo' : 'act'); label('기다려', 'wait'); S.phase = 'enter'; S.t = 0; S.sigAt = 0; Music.level(.14);
 }
 function beginTalk() {
   const c = S.j.c; S.phase = 'talk'; S.queue = script(c, rng, S.lv); if (S.tut) S.queue = [{ t: '잠깐만요' }, { t: '번데기!' }, { t: '번지!', sig: true }]; S.wait = .15; label('밀기');
 }
+// 뒷줄 손님의 훼방. 진짜 신호와 같은 말을 하기도 하지만 세지 않는다.
+function heckle(dt) {
+  if (!$('heckle').hidden) { S.heckT -= dt; if (S.heckT <= 0) show('heckle', false); }
+  if (!S.heck || S.sigAt) return; S.heck -= dt; if (S.heck > 0) return; S.heck = 0;
+  const sg = S.j.c.sig[0], w = typeof sg === 'string' ? sg : sg.t, own = w && !['ghost', 'mute', 'robot'].includes(S.j.c.id) && rng.f() < .55, t = own ? w : rng.pick(['빨리 좀 밀어요!', '그냥 밀어!', '나부터 해요!', '해 지겠다!', '밀어! 밀어!']);
+  $('heckle').innerHTML = '<small>뒷줄 손님</small>'; $('heckle').append(t); show('heckle'); S.heckT = 1.1; [...t].filter(isSyl).slice(0, 4).forEach((ch, i) => setTimeout(() => speak(ch, 210, 0, .6), i * 110));
+}
 function talk(dt) {
+  heckle(dt);
   if (S.sigAt) { S.sigT += dt; if (S.sigT > S.limit) late(); else { const s = S.speaker; s.mouth = S.sigT < .15 ? s.mouth : 0; } return; }
   if (say && !say.done) { if (tickBeat(dt)) { if (say.b.sig) { S.sigAt = performance.now(); S.sigT = 0; if (S.tut) { label('지금!', 'now'); toast(''); } } else S.wait = (say.b.hold || rng.range(.4, 1.15)) / S.speed; } return; }
   S.speaker && (S.speaker.mouth = 0); S.wait -= dt; if (S.wait > 0) return;
@@ -190,8 +203,9 @@ function doPush(time) {
   const j = S.j, real = S.sigAt > 0; S.rt = real ? Math.max(.05, (time - S.sigAt) / 1000) : 0; S.ok = real; S.handT = .0001; S.phase = 'push'; S.t = 0; label('', 'down'); toast(''); S.hit = false; Music.level(0);
 }
 function impact() {
-  const j = S.j; S.hit = true; S.phase = 'fall'; S.t = 0; S.shake = .35; S.stop = .07; sfx.push(); navigator.vibrate?.(S.ok ? 30 : [40, 40, 90]); j.noGag = !S.ok; j.push(1); bub.hidden = true; say = null; S.fade = 1;
+  const j = S.j; show('heckle', false); S.hit = true; S.phase = 'fall'; S.t = 0; S.shake = .35; S.stop = .07; sfx.push(); navigator.vibrate?.(S.ok ? 30 : [40, 40, 90]); j.noGag = !S.ok; j.push(1); bub.hidden = true; say = null; S.fade = 1;
   S.hush = scream(j.c.voice, 2.3, j.c.robot); if (j.c.voice2) scream(j.c.voice2, 2); sfx.wind(); Music.level(.3); show('order', false);
+  if (S.mode === 'vs') { show('duo', false); return; }
   if (S.ok) { label('찰칵', 'cam'); toast(save.seen ? '' : `${j.c.gag.name} 순간을 찍으세요`); S.combo = (S.combo || 0) + 1; } else { show('act', false); S.combo = 0; }
 }
 function shoot() {
@@ -206,15 +220,22 @@ function shoot() {
   S.photoT = 0; show('act', false); toast('');
 }
 function late() {
+  show('heckle', false); show('duo', false);
   S.phase = 'late'; S.t = 0; S.ok = false; S.rt = -1; S.fade = 1; startBeat({ t: rng.pick(['역시 안 할래요', '생각해 보니 무섭네', '환불해 주세요']) }); S.j.state = 'leave'; label('늦었다', 'wait'); S.combo = 0; toast(''); Music.level(0); sfx.bad();
 }
+function vsReport() {
+  const c = S.j.c, w = S.rt < 0 ? -1 : S.ok ? S.who : 1 - S.who; S.phase = 'report'; S.t = 0; toast(''); show('order', false); show('duo', false); bub.hidden = true; S.hush?.(); S.i++; if (w >= 0) { S.score[w]++; S.ok ? sfx.good() : sfx.bad(); }
+  $('where').textContent = `빨강 ${S.score[0]} : ${S.score[1]} 파랑`; $('stars').textContent = ''; $('rHead').textContent = w < 0 ? '둘 다 늦었어요' : `${SIDE[w]} 1점!`; $('rText').textContent = `“${rng.pick(S.rt < 0 ? c.rev.late : S.ok ? c.rev.good : c.rev.early)}”`; $('rTime').textContent = S.rt < 0 ? '' : S.ok ? `반응 ${S.rt.toFixed(2)}초` : `${SIDE[S.who]}이 너무 일찍 밀었어요`; $('stampMark').textContent = S.rt < 0 ? '무효' : S.ok ? '' : '성급'; shotUI(); show('report'); Music.level(.4);
+}
+function shotUI() { const ph = S.photo; $('shot').hidden = !ph; if (ph) { $('shot').style.backgroundImage = `url(${ph.url})`; $('shot').innerHTML = '<b></b>'; $('shot').firstChild.textContent = ph.cap; } $('report').querySelector('.slip').classList.toggle('nopic', !ph); }
 function report() {
+  if (S.mode === 'vs') return vsReport();
   const c = S.j.c, R = c.rev; S.phase = 'report'; S.t = 0; toast(''); show('act', false); show('order', false); bub.hidden = true; S.hush?.(); S.i++;
   let st = 0, head, stamp = '';
   if (S.ok) { const r = S.rt; st = r < .36 ? 5 : r < .5 ? 4 : r < .75 ? 3 : 2; head = r < .2 ? '미래를 봤나요?' : r < .36 ? '프로의 손' : r < .5 ? '깔끔했어요' : r < .75 ? '무난했어요' : '졸았나요?'; $('rText').textContent = `“${rng.pick(R.good)}”`; $('rTime').textContent = `반응 ${r.toFixed(2)}초`; if (S.photo?.hit) stamp = '명장면'; S.stars.push(st); if (S.tut) { save.seen = true; store(); } Music.level(.4); }
   else { S.lives--; lives(); st = 1; const e = S.rt === 0; head = e ? '너무 일찍 밀었어요' : '너무 늦었어요'; $('rText').textContent = `“${rng.pick(e ? R.early : R.late)}”`; $('rTime').textContent = e ? `진짜 신호: ${c.rule[0]}` : ''; stamp = '민원'; S.stars.push(1); if (e) sfx.bad(); navigator.vibrate?.(80); }
   $('stars').textContent = '★'.repeat(st) + '☆'.repeat(5 - st); $('rHead').textContent = head; $('stampMark').textContent = ''; if (stamp) { $('stampMark').textContent = stamp; setTimeout(sfx.stamp, 260); }
-  const ph = S.photo; $('shot').hidden = !ph; if (ph) { $('shot').style.backgroundImage = `url(${ph.url})`; $('shot').innerHTML = '<b></b>'; $('shot').firstChild.textContent = ph.cap; } $('report').querySelector('.slip').classList.toggle('nopic', !ph); show('report');
+  shotUI(); show('report');
 }
 function summary(day, head, body, btn, go) {
   hideAll(); bub.hidden = true; S.phase = 'idle'; $('sDay').textContent = day; $('sHead').textContent = head; $('sBody').innerHTML = body; $('sPics').innerHTML = S.got.map(u => `<img src="${u}" alt="">`).join(''); $('sGo').textContent = btn; $('sGo').onclick = () => { sfx.tap(); go(); }; show('result'); Music.level(.5);
@@ -246,16 +267,20 @@ function endCredits() { save.cleared = true; save.day = DAYS.length - 1; store()
 // ───── 입력 ─────
 function tap(time) {
   Sound.init(); Music.start();
+  if (S.phase === 'talk' && S.mode === 'vs') return;
   if (S.phase === 'talk') return S.mode === 'ending' ? endingTap() : doPush(time);
-  if (S.phase === 'fall' && S.ok && S.t > .22) return shoot();
+  if (S.phase === 'fall' && S.ok && S.t > .22 && S.mode !== 'vs') return shoot();
   if (S.phase === 'report' && S.t > .45) { sfx.tap(); return next(); }
 }
+function duoTap(i, time) { Sound.init(); if (S.mode !== 'vs' || S.phase !== 'talk') return; S.who = i; hand.traverse(o => { if (o.isMesh && !o.userData.ink && o.material.userData.glove) o.material.color.set(SIDE_C[i]); }); $('d' + i).classList.add('down'); setTimeout(() => $('d' + i).classList.remove('down'), 200); doPush(time); }
+[0, 1].forEach(i => $('d' + i).addEventListener('pointerdown', e => { e.preventDefault(); duoTap(i, e.timeStamp); }));
+addEventListener('keydown', e => { if (!e.repeat && (e.code === 'KeyA' || e.code === 'KeyL')) duoTap(e.code === 'KeyA' ? 0 : 1, e.timeStamp); });
 $('c').addEventListener('pointerdown', e => { e.preventDefault(); tap(e.timeStamp); });
 act.addEventListener('pointerdown', e => { e.preventDefault(); tap(e.timeStamp); });
 $('report').addEventListener('pointerdown', e => tap(e.timeStamp));
 addEventListener('keydown', e => { if (e.repeat || !(e.code === 'Space' || e.code === 'Enter')) return; if (document.activeElement?.tagName === 'BUTTON' && document.activeElement !== act && S.phase === 'idle') return; e.preventDefault(); if (S.phase === 'idle') { const b = !$('memo').hidden ? $('mGo') : !$('result').hidden ? $('sGo') : !$('title').hidden ? $('go') : null; b?.click(); } else if (S.phase === 'credits') $('cGo').click(); else tap(e.timeStamp); });
 const click = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Music.start(); sfx.tap(); document.activeElement?.blur(); f(); });
-click('go', () => startDay(save.cleared ? 0 : Math.min(save.day, DAYS.length - 1))); click('endless', startEndless); click('mGo', next); click('sHome', goTitle); click('cGo', () => { extraHands.splice(0).forEach(h => scene.remove(h)); goTitle(); }); click('quit', goTitle);
+click('go', () => startDay(save.cleared ? 0 : Math.min(save.day, DAYS.length - 1))); click('endless', startEndless); click('vs', startVs); click('mGo', next); click('sHome', goTitle); click('cGo', () => { extraHands.splice(0).forEach(h => scene.remove(h)); goTitle(); }); click('quit', goTitle);
 const sndUI = () => { $('snd').classList.toggle('off', save.mute); Sound.mute(save.mute); }; click('snd', () => { save.mute = !save.mute; store(); sndUI(); }); sndUI();
 document.addEventListener('visibilitychange', () => Sound.pause(document.hidden));
 
@@ -279,7 +304,7 @@ function camera(dt, snap) {
   const j = S.j, port = W / H < 1, need = port ? Math.min(1, (W / H) / .5) : 1;
   let k = 7;
   if (j && j.state === 'fall') { j.center(v1); wt.set(v1.x, v1.y + (port ? -.5 : 0), 0); wp.set(v1.x - 1.2, v1.y + 1.3, port ? 8 / need : 7.2); k = 11; if (S.photo) { wp.z -= 2; } wt.y += j.vy * .07; wp.y += j.vy * .03; }
-  else if (S.mode === 'title') { port ? (wt.set(-.1, 1.15, 0), wp.set(-2.3, 1.5, 6.6 / need)) : (wt.set(-1.5, 1.05, 0), wp.set(-3.4, 1.5, 5.4)); }
+  else if (S.mode === 'title') { port ? (wt.set(-.15, 1.62, 0), wp.set(-2.3, 2, 7 / need)) : (wt.set(-1.5, 1.05, 0), wp.set(-3.4, 1.5, 5.4)); }
   else { const c = S.sigAt ? 1 : 0; port ? (wt.set(.05, 1.02, 0), wp.set(-2.2, 1.55, 6.3 / need)) : (wt.set(.1, 1.25, 0), wp.set(-2, 1.6, 5.6)); if (c) k = 20; }
   const s = snap ? 1 : 1 - Math.exp(-dt * k); cp.lerp(wp, s); ct.lerp(wt, s); cam.position.copy(cp); cam.lookAt(ct);
   if (S.shake > 0) { S.shake -= dt; const a = S.shake * .35; cam.position.x += rng.range(-a, a); cam.position.y += rng.range(-a, a); }
@@ -296,6 +321,7 @@ function step(raw) {
     else if (S.phase === 'talk') S.mode === 'ending' ? endingTick(raw) : talk(raw);
     else if (S.mode === 'title' && S.phase === 'idle') { if (say && !say.done) { if (tickBeat(raw)) S.wait = 1.4; } else { if (S.speaker) S.speaker.mouth = 0; S.wait -= raw; if (S.wait <= 0) startBeat(script(j.c, rng, 1)[0]); } }
     if (S.phase === 'push') { S.handT += raw; if (S.handT > .055) impact(); }
+    if (S.phase === 'fall' && S.mode === 'vs' && S.ok && !S.photo && j.gag && j.gagT > .22) shoot();
     if (S.phase === 'fall') { if (S.photo) { S.photoT += raw; if (S.photoT > .75) S.mode === 'ending' ? endCredits() : report(); } else if (S.t > (S.ok ? 5.2 : 1.7)) S.mode === 'ending' ? endCredits() : report(); }
     if (S.phase === 'late') { tickBeat(raw); if (S.t > 1.5) report(); }
     j.headPos(v1); if (S.speaker && j.people.length > 1 && j.state !== 'fall') v1.x += S.speaker.base * .9; placeBubble(v1);
@@ -317,5 +343,5 @@ function step(raw) {
 }
 function frame(now) { const raw = Math.min(.05, (now - lastT) / 1000 || .016); lastT = now; step(raw); renderer.render(scene, cam); requestAnimationFrame(frame); }
 document.fonts.load('20px "Black Han Sans"', '번').then(() => document.fonts.load('20px "Do Hyeon"', '번')).catch(() => {}).then(() => { goTitle(); camera(0, true); if (!window.__manual) requestAnimationFrame(frame); window.__ready = true; });
-window.__game = { S, scene, cam, renderer, hand, get place() { return place; }, step, render: () => renderer.render(scene, cam), startDay, next, startEndless, startEnding, tap, save, goTitle, newJumper, byId, setPlace, get say() { return say; } };
+window.__game = { startVs, duoTap, S, scene, cam, renderer, hand, get place() { return place; }, step, render: () => renderer.render(scene, cam), startDay, next, startEndless, startEnding, tap, save, goTitle, newJumper, byId, setPlace, get say() { return say; } };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
