@@ -175,7 +175,7 @@ body[data-pc=pcbang] .chat{background:#2b2a38!important}
  #tools{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;padding:6px;border-radius:12px;touch-action:pan-x}
  #tools button{flex:0 0 66px;height:70px}
  #tools kbd{display:none}
- #acts{display:flex}#acts button{flex:1}
+ #acts{display:flex;overflow-x:auto;touch-action:pan-x}#acts button{flex:1 0 auto;padding:0 12px 3px}
  .word{font-size:44px;-webkit-text-stroke-width:8px}
 }
 @media(max-height:640px) and (min-width:761px){#tools button{font-size:0;padding:2px}#room{padding:8px}#chin{height:24px}}
@@ -210,3 +210,4 @@ body.real{background:none}
 #rack.lock #tools button:not(.on){opacity:.35}
 #rack.lock{--x:0}body:has(#rack.lock) #toasts{top:72px;transform:translateX(-50%) scale(.8)}
 .scrap{background:#fffdf6!important;color:#1b1713!important;list-style:none;padding:3px 8px!important;overflow:hidden;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+@media(max-width:760px){#toasts{transform:translateX(-50%) scale(.78);transform-origin:50% 0;top:14px;width:max-content;max-width:120vw}#brand{display:none}.pickbox,.receipt,.book{max-height:calc(100dvh - 28px)}}

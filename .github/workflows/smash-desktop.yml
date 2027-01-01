@@ -19,6 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      - run: npm run sync
+      - name: 실제 화면에서 점검
+        timeout-minutes: 4
+        continue-on-error: true
+        env: { SMASH_TEST: './smoke.cjs' }
+        run: npx electron . --enable-unsafe-swiftshader
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'smoke-${{ matrix.os }}', path: smash/desktop/dist/smoke-*.png, if-no-files-found: ignore }
       - run: npm run dist
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - run: ls -la dist
