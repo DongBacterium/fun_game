@@ -1,6 +1,6 @@
 import {Sim} from '../js/sim.js';
 // 봇: 반응 지연과 시야를 가진 간단한 회피
-function run(seed,skill){const g=new Sim(seed);let dir=0,tt=0;const hits={};
+function run(seed,skill,day){const g=new Sim(seed,{day});let dir=0,tt=0;const hits={};
  for(let i=0;i<60*400&&g.mode!=='end';i++){
   if(g.mode==='crash'&&g.crashT>2){g.resume()}
   if((tt-=1/60)<0){tt=skill.lag; let best=-1e9;
@@ -15,3 +15,7 @@ function run(seed,skill){const g=new Sim(seed);let dir=0,tt=0;const hits={};
  return {g,hits}}
 for(const sk of [{lag:.08,err:0},{lag:.2,err:.12},{lag:.35,err:.25}]){let H={},E={},T=0,S=0,C=0,N=150,D=0,NR=0;for(let k=0;k<N;k++){const {g,hits}=run(k+1,sk);T+=g.t;S+=g.score;D+=g.p.s;NR+=g.near;E[g.ending]=(E[g.ending]||0)+1;for(const h in hits){H[h]=(H[h]||0)+hits[h];C+=hits[h]}}
 console.log(JSON.stringify({sk,time:(T/N).toFixed(0),score:(S/N).toFixed(0),dist:(D/N).toFixed(0),crash:(C/N).toFixed(2),near:(NR/N).toFixed(1),E,H}))}
+
+// 오늘의 스키장별 난이도
+const {DAYS}=await import('../js/data.js');
+for(const day of DAYS){let C=0,P=0,T=0,N=60;for(let k=0;k<N;k++){const {g,hits}=run(k+1,{lag:.2,err:.12},day);T+=g.t;if(g.ending==='patrol')P++;for(const h in hits)C+=hits[h]}console.log(day.name,'사고',(C/N).toFixed(2),'썰매',P+'/'+N,(T/N).toFixed(0)+'초')}

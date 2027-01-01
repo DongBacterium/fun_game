@@ -110,10 +110,10 @@ export class World {
     const { A, B, k } = this.env(s), u = this.skyM.uniforms, mix = (o, i) => o.copy(A[i]).lerp(B[i], k), num = i => A[i] + (B[i] - A[i]) * k;
     mix(u.a.value, 1); mix(u.b.value, 2); mix(u.sc.value, 3); this.night = u.n.value = Math.min(1, Math.max(0, (s - 1250) / 300));
     mix(this.sun.color, 3); this.sun.intensity = num(4); mix(this.hemi.color, 5); mix(this.hemi.groundColor, 6); this.hemi.intensity = num(7); mix(this.snow.material.color, 8); this.scene.fog.color.copy(u.b.value);
-    this.ranges.forEach(m => { m.material.uniforms.low.value.copy(u.b.value); m.material.uniforms.top.value.copy(u.a.value).lerp(u.b.value, m.k).lerp(WHITE, .35 * (1 - this.night)); m.position.copy(cam); });
+    this.flakes.material.size = this.storm ? .2 : .13; this.ranges.forEach(m => { m.visible = !this.storm; m.material.uniforms.low.value.copy(u.b.value); m.material.uniforms.top.value.copy(u.a.value).lerp(u.b.value, m.k).lerp(WHITE, .35 * (1 - this.night)); m.position.copy(cam); });
     this.sky.position.copy(cam);
     const P = W(s + 12, 0); this.sun.target.position.copy(P); this.sun.position.copy(P).add(V(24, 46, 14));
-    const f = this.flakes.geometry.attributes.position, a = f.array; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= .05; a[i] += .02 * Math.sin(t + i); for (let j = 0; j < 3; j++) { const c0 = j === 0 ? cam.x : j === 1 ? cam.y : cam.z - 14; if (a[i + j] < c0 - 20) a[i + j] += 40 * Math.ceil((c0 - 20 - a[i + j]) / 40); if (a[i + j] > c0 + 20) a[i + j] -= 40 * Math.ceil((a[i + j] - c0 - 20) / 40); } } f.needsUpdate = true;
+    const f = this.flakes.geometry.attributes.position, a = f.array; for (let i = 0; i < a.length; i += 3) { a[i + 1] -= this.storm ? .16 : .05; if (this.storm) a[i] += .12; a[i] += .02 * Math.sin(t + i); for (let j = 0; j < 3; j++) { const c0 = j === 0 ? cam.x : j === 1 ? cam.y : cam.z - 14; if (a[i + j] < c0 - 20) a[i + j] += 40 * Math.ceil((c0 - 20 - a[i + j]) / 40); if (a[i + j] > c0 + 20) a[i + j] -= 40 * Math.ceil((a[i + j] - c0 - 20) / 40); } } f.needsUpdate = true;
     this.labels.forEach((m, i) => { m.visible = s > FINISH - 160 && !this.hideLabels; m.position.y = W(TARGET_S + 2, TARGET_X[i]).y + 5.6 + Math.sin(t * 3 + i) * .15; });
     this.signs.forEach(m => m.visible = Math.abs(m.s - s) < 200);
     const snap = Math.floor(s / this.dz) * this.dz; if (snap !== this.last) { this.last = snap; this.rebuild(snap); }

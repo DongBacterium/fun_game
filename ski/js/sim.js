@@ -110,7 +110,7 @@ export class Sim {
     this.mode = 'run'; this.t = 0; this.mental = 3; this.score = 0; this.combo = 0; this.comboT = 0;
     this.shoutT = 9; this.shoutCd = 0; this.inv = 0; this.log = []; this.met = new Set(); this.sec = -1;
     this.near = 0; this.maxV = 0; this.nextS = 62; this.lastType = ''; this.money = 0; this.air = 0;
-    this.sets = SETPIECES.map(([k, n]) => [k * FINISH, n]); this.queue = opt.queue || null; this.order = opt.order;
+    const D = this.day = opt.day || {}; this.sets = SETPIECES.map(([k, n], i) => [k * FINISH, D.sets?.[i] || n]); this.queue = opt.queue || null; this.order = opt.order;
   }
   emit(t, o = {}) { this.ev.push({ t, ...o }); }
   say(e, kind, force) {
@@ -124,6 +124,7 @@ export class Sim {
     KINDS[type].make(e, this); this.ents.push(e); return e;
   }
   pick(pool) {
+    const B = this.day.boost; if (B) pool = [...pool.map(a => [a[0], a[1] * (B[a[0]] || 1)]), ...(this.day.early || []).filter(n => !pool.some(a => a[0] === n)).map(n => [n, 5])];
     let sum = 0; for (const a of pool) sum += a[0] === this.lastType ? 0 : a[1];
     let k = this.r() * sum;
     for (const a of pool) { if (a[0] === this.lastType) continue; if ((k -= a[1]) <= 0) return a[0]; }
@@ -147,7 +148,7 @@ export class Sim {
         // 큰 빌런은 혼자, 작은 빌런은 반대편에 하나 더
         const small = ['ramen', 'snail', 'hiker', 'golfer', 'snowman', 'couple', 'tuber', 'gimbap'].includes(type);
         if (small && this.r() < 0.2 + sec * 0.2) {
-          const t2 = SIDE[Math.floor(this.r() * SIDE.length)];
+          const t2 = this.day.side && this.r() < .7 ? this.day.side : SIDE[Math.floor(this.r() * SIDE.length)];
           const x2 = e.x > 0 ? e.x - 7 - this.r() * 3 : e.x + 7 + this.r() * 3;
           this.add(t2, s + 3 + this.r() * 8, clamp(x2, -8.5, 8.5));
         }
@@ -197,8 +198,8 @@ export class Sim {
     if (i !== this.sec && !base) { this.sec = i; this.emit('section', { i }); }
     if (base && !this.inBase) { this.inBase = true; this.ents = this.ents.filter(e => e.type === 'bullet'); this.emit('base'); }
     const onSnow = p.y <= 0;
-    const want = p.dir * (6.5 + p.v * 0.3) * (onSnow ? 1 : 0.45);
-    p.vx += clamp(want - p.vx, -(onSnow ? 62 : 22) * dt, (onSnow ? 62 : 22) * dt);
+    const want = p.dir * (6.5 + p.v * 0.3) * (onSnow ? 1 : 0.45), grip = (onSnow ? 62 : 22) * (this.day.grip || 1);
+    p.vx += clamp(want - p.vx, -grip * dt, grip * dt);
     const turn = Math.min(1, Math.abs(p.vx) / 11);
     if (base) {
       // 평지: 직진하면 거의 안 줄고, 지그재그로 타면 눈에 띄게 준다
@@ -209,7 +210,7 @@ export class Sim {
     }
     p.v = Math.max(0, p.v); this.maxV = Math.max(this.maxV, p.v);
     p.s += p.v * dt; p.x += p.vx * dt;
-    if (!onSnow || p.vy > 0) { p.vy -= 15 * dt; p.y += p.vy * dt; this.air += dt; if (p.y <= 0) { p.y = 0; p.vy = 0; this.emit('land', { air: this.air }); if (this.air > .7) this.gain(60, '착지 (운)'); this.air = 0; } }
+    if (!onSnow || p.vy > 0) { p.vy -= 15 * (this.day.grav || 1) * dt; p.y += p.vy * dt; this.air += dt; if (p.y <= 0) { p.y = 0; p.vy = 0; this.emit('land', { air: this.air }); if (this.air > .7) this.gain(60, '착지 (운)'); this.air = 0; } }
     const w = half(p.s) - 0.5;
     if (Math.abs(p.x) > w && p.s < FINISH + 70) { p.x = Math.sign(p.x) * w; if (Math.abs(p.vx) > 4) this.emit('net', { side: Math.sign(p.x) }); p.vx *= -0.55; p.v *= 0.93; }
     this.score += p.v * dt * 0.6;

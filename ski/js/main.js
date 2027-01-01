@@ -2,7 +2,7 @@
 import { Sim } from './sim.js';
 import { View, HERO } from './view.js';
 import { cx } from './terrain.js';
-import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH } from './data.js';
+import { SECTIONS, FINISH, VILLAINS, ORDER, ENDINGS, ENDING_ORDER, RANKS, BASE_CHAT, OUTFITS, LIFT_TALK, LIFT_OUCH, LAW_EXTRA, CRASH_CHAT, DAYS } from './data.js';
 import * as snd from './audio.js';
 const { sfx, song } = snd, $ = id => document.getElementById(id), pick = a => a[Math.random() * a.length | 0];
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
@@ -19,7 +19,7 @@ const view = new View($('c')); let sim = new Sim(1), mode = 'title', slow = 1, c
 // ── 입력 ──
 const keys = new Set(), touch = new Map();
 const dir = () => { let d = 0; if (keys.has('ArrowLeft') || keys.has('KeyA')) d--; if (keys.has('ArrowRight') || keys.has('KeyD')) d++; if (touch.size) { const t = [...touch.values()].at(-1); d = t; } return d; };
-function shout() { if (mode === 'run' && sim.shout()) { view.shoutK = 1.2; sfx.shout(); $('shout').classList.add('cd'); pop(pick(['비켜요오오!', '비켜주세요오!', '죄송합니다아!', '저 못 멈춰요오!']), 'yell'); } }
+function shout(real) { if (mode === 'run' && sim.shout()) { view.shoutK = 1.2; if (real !== true) sfx.shout(); $('shout').classList.add('cd'); pop(pick(['비켜요오오!', '비켜주세요오!', '죄송합니다아!', '저 못 멈춰요오!']), 'yell'); } }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) && !(document.activeElement?.tagName === 'BUTTON' && e.code === 'Space' && mode !== 'run')) e.preventDefault();
@@ -66,8 +66,8 @@ function hearts() { $('mental').innerHTML = [0, 1, 2].map(i => `<i class="${i < 
 
 // ── 진행 ──
 function begin() {
-  snd.start(); sfx.tap(); document.activeElement?.blur?.(); sim = new Sim(window.__seed ?? (Math.random() * 1e9 | 0), window.__opt || {}); view.reset(); mode = 'run'; crash = null; slow = 1; acc = 0; paused = false;
-  for (const b of bubbles) b.el.remove(); bubbles.length = 0; save.plays++; store(); hearts(); document.body.className = 'run'; $('report').hidden = $('verdict').hidden = true; $('title').hidden = true; $('hud').hidden = false; $('hint').classList.remove('off'); setTimeout(() => $('hint').classList.add('off'), 6000); song.on = true; song.level = 0; sfx.scream(); view.shoutK = 1.3;
+  snd.start(); sfx.tap(); document.activeElement?.blur?.(); const pool = DAYS.filter(d => d.id !== save.day), day = save.plays ? pick(pool) : null; save.day = day?.id; sim = new Sim(window.__seed ?? (Math.random() * 1e9 | 0), window.__opt || { day }); view.reset(); mode = 'run'; crash = null; slow = 1; acc = 0; paused = false;
+  for (const b of bubbles) b.el.remove(); bubbles.length = 0; save.plays++; photos = []; store(); hearts(); document.body.className = 'run'; $('report').hidden = $('verdict').hidden = true; $('title').hidden = true; $('hud').hidden = false; $('hint').classList.remove('off'); setTimeout(() => $('hint').classList.add('off'), 6000); song.on = true; song.level = 0; sfx.scream(); view.shoutK = 1.3;
 }
 function toTitle() { mode = 'title'; crash = null; sim = new Sim(1); view.reset(); document.body.className = 'title'; $('title').hidden = false; $('hud').hidden = $('report').hidden = $('verdict').hidden = true; song.on = false; for (const b of bubbles) b.el.remove(); bubbles.length = 0; counts(); }
 const met = (type, f) => { const m = save.met[type] ||= { n: 0, hit: 0, lo: null }; m.n++; if (f != null) { m.hit++; m.lo = m.lo == null ? f : Math.min(m.lo, f); } };
@@ -75,7 +75,7 @@ const counts = () => { wear(save.wear); $('cnt').textContent = `${Object.keys(sa
 
 const on = {
   say({ e, kind, text }) { bubble(e, text, kind); if (kind !== 'pass' && e.type !== 'gorani' && e.type !== 'bullet' && e.type !== 'groomer') sfx.talk(['kids', 'snowman'].includes(e.type) ? 1.9 : ['couple', 'propose'].includes(e.type) ? 1.4 : .8 + (e.id % 4) * .15); },
-  section({ i }) { const S = SECTIONS[i]; section(S.name, S.sub); setTimeout(() => mode === 'run' && chat(S.chat), 900); song.level = i; },
+  section({ i }) { const S = SECTIONS[i]; if (i === 0 && sim.day.name) { section(sim.day.name, '오늘의 스키장: ' + sim.day.sub); } else section(S.name, S.sub); setTimeout(() => mode === 'run' && chat(S.chat), 900); song.level = i; },
   base() { section('베이스', '부딪혀서 멈출 곳을 고르세요'); chat(BASE_CHAT); song.level = 4; },
   behind() { $('behind').className = ''; void $('behind').offsetWidth; $('behind').className = 'on'; sfx.warn(); },
   gorani() { sfx.gorani(); }, jump() { sfx.jump(); pop('어어어', 'yell'); }, land() { sfx.land(); view.puff(view.heroPts[2], 16, 5, .22); view.shake = .35; }, net() { sfx.net(); view.shake = .4; },
@@ -84,16 +84,24 @@ const on = {
   heal() { sfx.heal(); hearts(); pop('고기 한 점, 멘탈 회복', 'heal'); },
   snowman({ e }) { sfx.hit(.5); view.onSnowman(e); met('snowman'); setTimeout(() => bubble(e, '내 뽀득이...', 'hey'), 250); },
   crash(c) {
+    const same = sim.log.filter(l => l.type === c.type).length, all = (save.met[c.type]?.hit || 0) + 1;
+    if (sim.mental <= 0) c.law = pick(LAW_EXTRA.last); else if (same > 1) c.law = pick(LAW_EXTRA.again(same)); else if (all % 5 === 0) c.law = pick(LAW_EXTRA.friend(all)); else if (c.why.some(w => w.startsWith('공중'))) c.law = pick(LAW_EXTRA.air);
     crash = { ...c, t: 0, shown: false }; view.onCrash(c, sim); sfx.hit(); sfx.scream(); slow = .2; document.body.classList.add('crash'); for (const b of bubbles) b.el.remove(); bubbles.length = 0; if (VILLAINS[c.type].ouch) setTimeout(() => crash && bubble(c.e, pick(VILLAINS[c.type].ouch), 'ouch'), 330); met(c.type, c.f); navigator.vibrate?.([60, 40, 120]); song.duck = .35; touch.clear();
     if (c.type === 'kids') c.e.react = 9; if (c.type === 'gorani') sfx.gorani(); if (c.type === 'workshop') sfx.strike();
   },
   resume() { }, shout() { },
   end({ id }) {
-    mode = 'end'; endT = 0; reported = false; document.body.className = 'end'; $('hud').hidden = true; for (const b of bubbles) b.el.remove(); bubbles.length = 0; view.onEnd(id, sim); const E = ENDINGS[id]; sim.score += E.pts; song.duck = .5;
+    mode = 'end'; endT = 0; endSnap = false; reported = false; document.body.className = 'end'; $('hud').hidden = true; for (const b of bubbles) b.el.remove(); bubbles.length = 0; view.onEnd(id, sim); const E = ENDINGS[id]; sim.score += E.pts; song.duck = .5;
     save.newEnd = !save.ends[id]; save.ends[id] = (save.ends[id] || 0) + 1; slow = ['road', 'stop', 'patrol'].includes(id) ? 1 : .3; section(E.name, ''); if (slow < 1) { sfx.hit(); sfx.scream(); if (id === 'lift') sfx.strike(); if (id === 'spa') sfx.splash(); if (id === 'store') sfx.strike(); }
   },
 };
-let endT = 0, reported = false;
+let endSnap = false, endT = 0, reported = false;
+// ── 증거 사진: 부딪힌 순간을 찍어 경위서에 붙인다 ──
+let photos = [];
+function snapshot(label) {
+  const c = $('c'), o = document.createElement('canvas'); o.width = 400; o.height = 260; const w = Math.min(c.width, c.height * 400 / 260 * .66), h = w * 260 / 400, q = {}, me = view.focus(); if (me) view.project(me, q); const k = c.width / innerWidth, fx = me ? q.x * k : c.width / 2, fy = me ? q.y * k : c.height * .55, cl = (v, m) => Math.max(0, Math.min(m, v));
+  try { o.getContext('2d').drawImage(c, cl(fx - w / 2, c.width - w), cl(fy - h * .55, c.height - h), w, h, 0, 0, 400, 260); photos.push({ src: o.toDataURL('image/jpeg', .8), label }); } catch { }
+}
 function verdict(c) {
   const V = VILLAINS[c.type], el = $('verdict'); $('vname').textContent = V.name; $('vf').textContent = c.f; $('vo').textContent = 100 - c.f; $('vbar').style.width = c.f + '%'; $('vlaw').textContent = c.law;
   $('vwhy').textContent = [`기본 ${V.f}`, ...c.why].join('  ') + (c.tip ? '  (미리 소리쳤으면 이겼어요)' : ''); $('vstamp').textContent = c.guilty ? (c.f === 100 ? '전부 내 탓' : '내 잘못') : c.f === 0 ? '무과실' : '승소'; el.dataset.win = c.guilty ? '' : '1'; $('vres').textContent = c.guilty ? (c.mental > 0 ? `멘탈 -1, 남은 멘탈 ${c.mental}` : '멘탈이 다 나갔습니다') : `멘탈 그대로, 합의금 +${fmt(c.pay)}점`;
@@ -102,16 +110,17 @@ function verdict(c) {
 function skip() { if (crash?.shown && crash.t > 1.5) crash.t = 99; }
 function revive() {
   const me = view.me, P = me?.P[2]; if (P) { const s = -P.z; sim.p.s = Math.max(sim.p.s - 4, Math.min(s, FINISH + 40)); sim.p.x = Math.max(-9.5, Math.min(9.5, P.x - cx(sim.p.s))); sim.p.v = 9; }
-  view.dolls = view.dolls.filter(d => d !== me); view.me = null; view.tPts = []; $('verdict').hidden = true; document.body.classList.remove('crash'); crash = null; slow = 1; song.duck = 1; sim.resume(); if (sim.mode === 'run') sfx.tap();
+  view.dolls = view.dolls.filter(d => d !== me); view.me = null; view.tPts = []; $('verdict').hidden = true; document.body.classList.remove('crash'); crash = null; slow = 1; song.duck = 1; sim.resume(); if (sim.mode === 'run') { sfx.tap(); const n = sim.log.length; setTimeout(() => mode === 'run' && !crash && chat(pick(CRASH_CHAT[Math.min(2, n - 1)])), 700); }
 }
 function report() {
   reported = true; const id = sim.ending, E = ENDINGS[id], sc = Math.round(sim.score), rec = sc > save.best; if (rec) save.best = sc; store(); $('sec').className = '';
-  const rank = RANKS.find(r => sc >= r[0])[1]; $('rend').textContent = E.name; $('rline').textContent = E.line; $('rscore').textContent = fmt(sc); $('rrank').textContent = rank; $('rnew').hidden = !rec; $('rnewend').hidden = !save.newEnd; $('rmeta').textContent = `아찔 ${sim.near}회, 최고 시속 ${Math.round(sim.maxV * 3.6)}km`;
+  const rank = RANKS.find(r => sc >= r[0])[1]; $('rend').textContent = E.name; $('rline').textContent = E.line; $('rscore').textContent = fmt(sc); $('rrank').textContent = rank; $('rnew').hidden = !rec; $('rnewend').hidden = !save.newEnd; $('rmeta').textContent = `${sim.day.name ? sim.day.name + ', ' : ''}아찔 ${sim.near}회, 최고 시속 ${Math.round(sim.maxV * 3.6)}km`;
   const ul = $('rlog'); ul.textContent = ''; if (!sim.log.length) { const li = document.createElement('li'); li.className = 'clean'; li.textContent = '사고 없음. 백대빵 변호사가 실망했습니다.'; ul.append(li); }
   for (const l of sim.log) { const li = document.createElement('li'); const a = document.createElement('span'), b = document.createElement('b'); a.textContent = VILLAINS[l.type].name; b.textContent = `${l.f} : ${100 - l.f}`; b.className = l.f >= 50 ? 'bad' : 'good'; li.append(a, b); ul.append(li); }
+  $('rpics').textContent = ''; for (const f of photos.slice(-3)) { const g = document.createElement('figure'), i = new Image(), t = document.createElement('figcaption'); i.src = f.src; i.alt = f.label; t.textContent = f.label; g.append(i, t); $('rpics').append(g); }
   $('report').hidden = false; $('copy').textContent = '결과 복사'; counts(); song.duck = .7;
 }
-$('copy').onclick = async () => { const E = ENDINGS[sim.ending], t = `멈추는 법을 안 배웠다\n결말: ${E.name}\n${sim.log.map(l => `${VILLAINS[l.type].name} ${l.f}:${100 - l.f}`).join(', ') || '무사고'}\n${fmt(sim.score)}점 (${$('rrank').textContent})`; try { await navigator.clipboard.writeText(t); $('copy').textContent = '복사했어요'; } catch { $('copy').textContent = '복사가 막혀 있어요'; } };
+$('copy').onclick = async () => { const E = ENDINGS[sim.ending], t = `멈추는 법을 안 배웠다\n결말: ${E.name}\n${sim.log.map(l => `${VILLAINS[l.type].name} ${l.f}:${100 - l.f}`).join(', ') || '무사고'}\n${fmt(sim.score)}점 (${$('rrank').textContent})${location.hostname.endsWith('github.io') ? '\n' + location.href.split('#')[0] : ''}`; try { await navigator.clipboard.writeText(t); $('copy').textContent = '복사했어요'; } catch { $('copy').textContent = '복사가 막혀 있어요'; } };
 $('go').onclick = begin; $('again').onclick = begin; $('home').onclick = () => { sfx.tap(); toTitle(); };
 function toggleMute() { save.mute = !save.mute; snd.mute(save.mute); store(); paintMute(); } const paintMute = () => document.querySelectorAll('.mute').forEach(b => { b.textContent = save.mute ? '소리 켜기' : '소리 끄기'; });
 document.querySelectorAll('.mute').forEach(b => b.onclick = toggleMute); snd.mute(save.mute); paintMute();
@@ -120,6 +129,21 @@ document.querySelectorAll('.mute').forEach(b => b.onclick = toggleMute); snd.mut
 const owned = () => OUTFITS.filter(o => !o.need || save.ends[o.need]);
 function wear(id) { const o = owned().find(o => o.id === id) || OUTFITS[0]; save.wear = o.id; view.hero = { ...HERO, ...o.look }; $('wearn').textContent = o.name; $('wearc').textContent = `${owned().length}/${OUTFITS.length}`; }
 $('wear').onclick = () => { const L = owned(), i = L.findIndex(o => o.id === save.wear); sfx.tap(); if (L.length < 2) { $('wearn').textContent = '결말을 보면 옷이 생겨요'; setTimeout(() => wear(save.wear), 1800); return; } wear(L[(i + 1) % L.length].id); store(); };
+
+// ── 진짜 목소리: 마이크 크기만 재서 소리치기로 쓴다. 녹음도 전송도 하지 않는다 ──
+let mic = null;
+async function toggleMic() {
+  const b = $('micn'); if (mic) { mic.stream.getTracks().forEach(t => t.stop()); mic.ac.close(); mic = null; b.textContent = '꺼짐'; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); mic = { stream, ac, an, buf: new Float32Array(1024), floor: .02, hot: 0 }; b.textContent = '켜짐, 실제로 외치세요';
+  } catch { b.textContent = '마이크를 쓸 수 없어요'; }
+}
+$('mic').onclick = () => { sfx.tap(); toggleMic(); }; if (!navigator.mediaDevices?.getUserMedia || window.claude) $('mic').hidden = true;
+function listen() {
+  if (!mic) return; mic.an.getFloatTimeDomainData(mic.buf); let e = 0; for (const v of mic.buf) e += v * v; e = Math.sqrt(e / mic.buf.length);
+  const loud = e > Math.max(.09, mic.floor * 3.2); mic.floor += (Math.min(e, .2) - mic.floor) * .01; mic.hot = loud ? mic.hot + 1 : 0; if (mic.hot === 3) { if (mode === 'run' && !crash) shout(true); else if (crash) skip(); }
+}
 
 // ── 리프트 구경꾼 ──
 const gawk = { type: 'lift', head: null, k: -1 }; let gawkT = 9;
@@ -139,10 +163,14 @@ function openBook(tab) {
 }
 const closeBook = () => { $('book').hidden = true; }; $('bclose').onclick = closeBook; $('bookb').onclick = () => openBook('v'); $('endb').onclick = () => openBook('e'); $('tabv').onclick = () => openBook('v'); $('tabe').onclick = () => openBook('e'); $('rbook').onclick = () => openBook('e');
 
+// ── 앱으로 설치 ──
+let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; });
+$('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
+
 // ── 루프 ──
 let last = performance.now(), slowFrames = 0, frames = 0;
 function loop(t) {
-  requestAnimationFrame(loop); const real = Math.min(.05, (t - last) / 1000); const raw = t - last; last = t; if (paused) return; update(real);
+  requestAnimationFrame(loop); const real = Math.min(.05, (t - last) / 1000); const raw = t - last; last = t; if (paused) return; listen(); update(real);
   // 느린 기기면 해상도부터 낮춘다
   if (!window.__bot && mode === 'run') { frames++; if (raw > 24) slowFrames++; if (frames >= 90) { if (slowFrames > 45 && view.ratio > .7) { view.ratio = Math.max(.7, view.ratio * .78); view.resize(); } else if (slowFrames > 60 && view.R.shadowMap.enabled) { view.R.shadowMap.enabled = false; view.world.sun.castShadow = false; } frames = slowFrames = 0; } }
 }
@@ -155,7 +183,8 @@ function update(real) {
     $('score').textContent = fmt(sim.score); $('prog').style.width = Math.min(100, sim.p.s / FINISH * 100) + '%'; if (sim.shoutCd <= 0) $('shout').classList.remove('cd');
   }
   if (view.thud > 4 && view.thudT !== view.t) sfx.thud(view.thud);
-  view.frame(sim, dt, real, mode); gawkers(dt); bubs(dt); snd.ride(sim.p.v, Math.min(1, Math.abs(sim.p.vx) / 9), mode === 'run' && !crash && sim.p.y <= 0);
+  view.frame(sim, dt, real, mode); gawkers(dt);
+  if (crash && !crash.snap && crash.t > .85) { crash.snap = true; snapshot(`${VILLAINS[crash.type].name}, 내 과실 ${crash.f}`); } if (mode === 'end' && !endSnap && endT > 1.1) { endSnap = true; snapshot(ENDINGS[sim.ending].name); } bubs(dt); snd.ride(sim.p.v, Math.min(1, Math.abs(sim.p.vx) / 9), mode === 'run' && !crash && sim.p.y <= 0);
 }
 addEventListener('resize', () => view.resize());
 toTitle(); window.__g = { get sim() { return sim; }, get mode() { return mode; }, get crash() { return crash; }, view, begin, update, set paused(p) { paused = p; } };

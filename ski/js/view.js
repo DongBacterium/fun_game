@@ -34,7 +34,7 @@ export class View {
     if (e.type === 'bullet') { vel.multiplyScalar(1.25).add(V(0, 4, 0)); }
     if (e.type === 'groomer') vel.multiplyScalar(-.4).add(V(0, 7, 0));
     this.me = this.doll('me', this.heroPts || posed(this.f.set(pos), 'panic', 0), fwd, this.hero, vel, 2);
-    this.puff(pos.clone().add(V(0, .6, 0)), 60, 9, .17); this.shake = 1; this.orbit = Math.random() < .5 ? .7 : -.7;
+    this.puff(pos.clone().add(V(0, .6, 0)), 60, 9, .17); this.shake = 1; this.orbit = p.x > 2 ? -.7 : p.x < -2 ? .7 : Math.random() < .5 ? .7 : -.7;
     for (let i = 0; i < 2; i++) this.fling(pos, vel, 'b', .03, 1.2, .03, 0xff4fa0);
     // 맞은 사람들. 아이들은 넘어지지 않는다 (구경한다)
     const q = c.q, tough = ['kids', 'groomer', 'gimbap', 'gorani', 'snowman'];
@@ -59,7 +59,7 @@ export class View {
   }
   onSnowman(e) { const c = W(e.s, e.x, .8); this.puff(c, 50, 7, .24); for (let i = 0; i < 6; i++) this.fling(c, V(0, 2, -7), 's', .3, .3, .3, 0xffffff, 3); this.fling(c, V(0, 4, -7), 'k', .08, .4, .08, 0xff7a1a); this.fling(c, V(0, 5, -7), 'y', .3, .4, .3, 0x25272f); }
   onEnd(id, sim) {
-    this.endId = id; this.endT = 0; const p = sim.p, pos = W(p.s, p.x), v = Math.max(9, p.v), vel = V(0, 6, -v * .8); this.orbit = .55; this.endX = p.x;
+    this.endId = id; this.endT = 0; const p = sim.p, pos = W(p.s, p.x), v = Math.max(9, p.v), vel = V(0, 6, -v * .8); this.orbit = p.x > 2 && p.s < FINISH ? -.55 : .55; this.endX = p.x;
     if (id === 'road' || id === 'stop' || id === 'patrol') { this.dolls = this.dolls.filter(d => d.key !== 'me' || id !== 'patrol'); return; }
     // 목표 지점에 정확히 떨어지도록 포물선을 계산한다 [거리, 좌우, 높이, 체공시간]
     const AIM = { spa: [4, TARGET_X[0], 1, 1], lift: [7, p.x, 1, .55], friend: [5, TARGET_X[2], 1, .5], store: [3.6, TARGET_X[3] + (p.x - TARGET_X[3]) * .5, 2, .6], car: [2.7, TARGET_X[4], 2.2, 1.05] }[id];
@@ -162,7 +162,7 @@ export class View {
     if (s > FINISH - 150) this.basePeople(t);
     for (const e of sim.ents) this.entity(e);
     // 나
-    const me = this.dolls.find(d => d.key === 'me'); const pos = W(s, p.x, p.y), sl = slopeAt(s);
+    const me = this.dolls.find(d => d.key === 'me'); const pos = this.here = W(s, p.x, p.y), sl = slopeAt(s);
     this.lean += ((p.vx || 0) * .05 - this.lean) * Math.min(1, dt * 10);
     const fwd = V(Math.sin(this.lean * .9), -sl * (p.y > 0 ? .2 : 1), -Math.cos(this.lean * .9)).normalize();
     if (!me) {
@@ -183,14 +183,15 @@ export class View {
     let thud = 0; for (const d of this.dolls) { const h = d.step(dt, solid); if (d.key === 'me') thud = h; if (d.ent) (d.ent.head ||= V()).copy(d.P[0]); if (h > 3) this.puff(d.P[2], 3, 3, .2); person(K, d.P, d.f, d.L, true); } this.dolls = this.dolls.filter(d => d.key === 'me' || -d.P[2].z > s - 30); this.thud = thud;
     for (const j of this.junk) { j.t += dt; j.v.y -= 13 * dt; j.p.addScaledVector(j.v, dt); const g = solid(j.p.x, j.p.z) + .06; if (j.p.y < g) { j.p.y = g; j.v.y *= -.35; j.v.x *= .7; j.v.z *= .7; j.w.multiplyScalar(.6); } j.e.x += j.w.x * dt; j.e.y += j.w.y * dt; K.shape(j.kind, j.p, new T.Quaternion().setFromEuler(j.e), j.sx, j.sy, j.sz, j.color); } this.junk = this.junk.filter(j => j.t < j.life);
     for (const q of this.puffs) { q.t += dt; q.v.y -= 6 * dt; q.p.addScaledVector(q.v, dt); const k = q.z * (1 - q.t / q.l); if (k > 0) K.shape('p', q.p, ID, k, k, k, q.color); } this.puffs = this.puffs.filter(q => q.t < q.l);
-    K.end(); this.camera(sim, s, pos, me, real, mode, dt); this.world.update(Math.max(0, s), p.x, this.cam.position, t); this.R.render(this.scene, this.cam);
+    K.end(); this.camera(sim, s, pos, me, real, mode, dt); this.world.scene.fog.near = sim.day.fog ? 14 : 50; this.world.scene.fog.far = sim.day.fog || 210; this.world.storm = !!sim.day.fog; this.world.update(Math.max(0, s), p.x, this.cam.position, t); this.R.render(this.scene, this.cam);
   }
   camera(sim, s, pos, me, dt, mode) {
     const p = sim.p, c = this.cam, tall = this.tall, want = V(), look = V(); let fov = tall ? 68 : mode === 'run' && !me ? 50 : 58, k = 1 - Math.exp(-dt * 9);
-    if (mode === 'title') { const a = Math.sin(this.t * .25) * .25 + .35; want.copy(W(0, 0)).add(V(Math.sin(a) * (tall ? 7 : 5.6), 1.7, -Math.cos(a) * (tall ? 7 : 5.6))); look.copy(W(0, 0, tall ? 1.5 : 1)).add(V(tall ? 0 : 1.9 * Math.cos(a), 0, tall ? 0 : 1.9 * Math.sin(a))); k = this.camInit ? .05 : 1; }
-    else if (mode === 'end' && this.endId !== 'road') { this.endT += dt; this.world.hideLabels = true; const o = me ? me.P[2] : pos.clone().add(V(0, .9, 0)), a = this.orbit + this.endT * .22, r = tall ? 9 : 6.8; want.set(o.x + Math.sin(a) * r, Math.max(o.y, W(-o.z, o.x - cx(-o.z)).y + .9) + 3.6, o.z + Math.cos(a) * r); look.copy(o); if (tall) look.y -= 3.2; else look.x += 1.5; k = 1 - Math.exp(-dt * 3); }
+    if (mode === 'title') { const a = Math.sin(this.t * .25) * .25 + .35; want.copy(W(0, 0)).add(V(Math.sin(a) * (tall ? 7 : 5.6), 1.7, -Math.cos(a) * (tall ? 7 : 5.6))); look.copy(W(0, 0, tall ? .95 : 1)).add(V(tall ? 0 : 1.9 * Math.cos(a), 0, tall ? 0 : 1.9 * Math.sin(a))); k = this.camInit ? .05 : 1; }
+    else if (mode === 'end' && this.endId !== 'road') { this.endT += dt; this.world.hideLabels = true; const o = me ? me.P[2] : pos.clone().add(V(0, .9, 0)), a = this.orbit + this.endT * .22 * Math.sign(this.orbit), r = tall ? 9 : 6.8; want.set(o.x + Math.sin(a) * r, Math.max(o.y, W(-o.z, o.x - cx(-o.z)).y + .9) + 3.6, o.z + Math.cos(a) * r); look.copy(o); if (tall) look.y -= 3.2; else look.x += 1.5; k = 1 - Math.exp(-dt * 3); }
     else if (me) { const o = me.P[2], r = tall ? 7 : 5.8; this.orbit += Math.sign(this.orbit) * dt * .35; want.set(o.x + Math.sin(this.orbit) * r, o.y + 2.2, o.z + Math.cos(this.orbit) * r); look.copy(o); if (!tall) look.y += .3; else look.y -= .7; k = 1 - Math.exp(-dt * 5); }
     else { const back = tall ? 7.6 : 6.6, up = tall ? 4.5 : 3.5; W(s - back, p.x * .86, 0, want); want.y = Math.max(want.y, W(s, p.x).y + back * .25) + up + p.y * .4; W(s + 11, p.x * .72, tall ? -.4 : .9, look); fov += Math.min(16, p.v * .55); k = this.camInit ? 1 - Math.exp(-dt * 16) : 1; }
+    if (mode !== 'title' && -want.z < FINISH) { const c0 = cx(-want.z), m = half(-want.z) + .5; want.x = Math.max(c0 - m, Math.min(c0 + m, want.x)); }   // 나무 속으로 들어가지 않게
     const g = groundAt(want.x, want.z) + .7; if (want.y < g) want.y = g;
     if (mode === 'run' && !me) { c.position.z = want.z; c.position.x += (want.x - c.position.x) * k; c.position.y += (want.y - c.position.y) * Math.min(1, k * 1.6); } else c.position.lerp(want, k);
     if (!this.camInit) { c.position.copy(want); this.look.copy(look); this.camInit = true; }
@@ -198,6 +199,7 @@ export class View {
     c.lookAt(this.look); if (this.shake > 0) { this.shake -= dt * 2; const q = Math.max(0, this.shake) ** 2 * .05; c.rotation.x += (Math.random() - .5) * q; c.rotation.z += (Math.random() - .5) * q * 2; }
     if (mode === 'run' && !me) c.rotateZ(-(p.vx || 0) * .004); if (Math.abs(c.fov - fov) > .05) { c.fov += (fov - c.fov) * Math.min(1, dt * 4); c.updateProjectionMatrix(); }
   }
+  focus() { const d = this.dolls.find(d => d.key === 'me'); return d ? d.P[2] : this.here; }
   riderAt(k) { return this.riders?.find(r => r.k === k)?.p || null; }
   pickRider() { const c = this.cam, q = V(), ok = (this.riders || []).filter(r => { q.copy(r.p).project(c); return q.z < 1 && Math.abs(q.x) < .9 && Math.abs(q.y) < .95 && c.position.distanceTo(r.p) < 75; }); return ok.length ? ok[0].k : null; }
   project(v, out) { const q = V().copy(v).project(this.cam); out.x = (q.x * .5 + .5) * innerWidth; out.y = (-q.y * .5 + .5) * innerHeight; out.z = q.z; out.d = this.cam.position.distanceTo(v); return out; }
