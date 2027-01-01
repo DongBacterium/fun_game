@@ -35,6 +35,6 @@ export const sfx = {
   pour: () => noise(0.7, 700, 500, 0.5), bite: () => { noise(0.09, 3500, 900, 0.7); noise(0.09, 3000, 800, 0.6, 0.13); }, fly: () => { osc('sawtooth', 210, 260, 0.5, 0.13); }, ping: () => osc('sine', 1320, 1320, 0.16, 0.2),
 };
 // 뿅뿅거리는 배경음. 코스마다 음높이와 빠르기가 조금 다르다.
-let key = 0; export function setTune(c) { key = [0, 3, -2, 5, -4, -5][c] || 0; tempo = [1, 1.05, 1.02, 0.96, 1, 1.15][c] || 1; }
+let key = 0; export function setTune(c) { key = [0, 3, -2, 5, -4, -5, 7][c] || 0; tempo = [1, 1.05, 1.02, 0.96, 1, 1.15, 0.85][c] || 1; }
 const BASS = [0, 7, 0, 7, 5, 12, 5, 12, 9, 4, 9, 4, 7, 2, 7, 11], MEL = [12, null, 16, 14, 12, null, 9, null, 17, null, 16, 14, 12, 14, 16, null, 21, null, 19, 16, 12, null, 16, null, 14, 16, 14, 11, 7, null, null, null];
 function seq() { if (muted || document.hidden) { loopT = now() + 0.1; return; } if (loopT < now() - 0.5) loopT = now(); while (loopT < now() + 0.15) { const d = loopT - now(), b = 0.2 / tempo, hz = s => 220 * 2 ** ((s + key) / 12); if (step % 2 === 0) osc('triangle', hz(BASS[(step >> 1) % 16] - 12), hz(BASS[(step >> 1) % 16] - 12), 0.22, 0.6, d, music); else osc('square', hz(BASS[(step >> 1) % 16] + 4), hz(BASS[(step >> 1) % 16] + 4), 0.06, 0.12, d, music); const m = MEL[step % 32]; if (m !== null && step % 128 > 31) osc('square', hz(m), hz(m), 0.16, 0.16, d, music); step++; loopT += b; } }

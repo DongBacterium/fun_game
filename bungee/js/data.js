@@ -82,6 +82,7 @@ export const COURSES = [
   { name: '디저트 카페', sub: '늘어나는 쫄면으로 뛴다', sky: 0xff9dbb, sky2: 0xff6f9f, table: 0xfff1f4, prop: 0x59c9b9, slow: 0.34 },
   { name: '별밤 캠핑장', sub: '바람이 불고 파리가 난다', sky: 0x1c7c86, sky2: 0x0b3350, table: 0xb9773f, prop: 0xffb02e, slow: 0.37 },
   { name: '부먹성', sub: '찍먹의 운명을 건 마지막 코스', sky: 0x6a1030, sky2: 0x22040f, table: 0x3b1420, prop: 0xffa51f, slow: 0.4 },
+  { name: '달나라 식당', sub: '보너스 코스. 중력이 약해서 둥실둥실', sky: 0x1d2452, sky2: 0x070a1e, table: 0xc9ccd8, prop: 0x8f7bff, slow: 0.34 },
 ];
 const d = (s, p) => ({ s, p });
 const B = (s, x = 0, amp = 0, sp = 1, ph = 0) => ({ s, x, amp, sp, ph });
@@ -103,7 +104,7 @@ export const ORDERS = [
   { c: 1, food: 'mandu', guest: 'critic', H: 36, dips: [d('soy', 40)], bowls: [B('soy', 0)], hz: [jug(0, 17, 1.1, 1.9)], seeds: path([-3, 26], [-3, 20], [3, 14]), tip: '부먹단 주전자! 안 부을 때 들어가요' },
   { c: 1, food: 'tangsu', guest: 'gran', H: 40, dips: [d('soy', 30), d('tang', 70)], bowls: [B('soy', -3.5), B('tang', 3.5)], hz: [jug(0, 24, 1.6, 1.2)], seeds: path([-3, 30], [-3.5, 22], [-3.5, 14]) },
   { c: 1, food: 'shrimp', guest: 'critic', H: 42, dips: [d('tang', 100)], bowls: [B('tang', -2.5, 2, 1.2), B('soy', 4)], hz: [jug(2, 30), jug(-2, 20, 1.2, 1.6, 1)], seeds: path([-2, 32], [2, 25], [3, 18], [-2, 11]) },
-  { c: 1, food: 'mandu', guest: 'kim', H: 46, dips: [d('tang', 50)], bowls: [B('tang', 0, 3.4, 1.4)], hz: [jug(-3, 34), jug(0, 27, 1.3, 1.5, 0.9), jug(3, 20, 1.3, 1.5, 1.8)], seeds: path([0, 36], [3, 30], [-3, 23], [0, 16]) },
+  { c: 1, food: 'mandu', guest: 'kim', H: 46, dips: [d('tang', 50)], bowls: [B('tang', 0, 3.4, 1.4)], hz: [jug(-3, 34, 1.2, 1.8), jug(0, 27, 1.2, 1.8, 0.9), jug(3, 19, 1.2, 1.8, 1.8)], seeds: path([0, 36], [3, 30], [-3, 23], [0, 16]) },
   // 3 치킨집
   { c: 2, food: 'fries', guest: 'tuber', H: 36, dips: [d('ketchup', 40)], bowls: [B('must', -3.5), B('ketchup', 3.5)], seeds: path([0, 28], [3.5, 20], [3.5, 12]) },
   { c: 2, food: 'chicken', guest: 'kim', H: 40, dips: [d('yang', 60)], bowls: [B('yang', 0)], hz: [bite(1, 24, -1)], seeds: path([-3, 30], [-3, 24], [-3, 18], [0, 11]), tip: '"한입만~" 젓가락이 나오는 쪽을 피해요' },
@@ -123,11 +124,23 @@ export const ORDERS = [
   { c: 4, food: 'marsh', guest: 'tuber', H: 52, dips: [d('milk', 50), d('choco', 100)], bowls: [B('milk', 3, 1.5, 1.3), B('choco', -3, 1.5, 1.3)], hz: [steam(0, 30, 46, 16, 3), fly(0, 24, 4.5, 1.5), bite(1, 17, 0.5)], seeds: path([0, 42], [0, 36], [-4, 24], [-3, 17]) },
   { c: 4, food: 'bung', guest: 'camper', H: 58, dips: [d('cheese', 60)], bowls: [B('cheese', 0, 3.5, 1.5)], noodle: 'jjol', hz: [wind(36, 52, 100), bite(-1, 34, 0), fly(1, 27, 4, 1.7), wind(8, 22, -100)], seeds: path([-3, 48], [-3, 41], [4, 34], [0, 20]) },
   // 6 부먹성
-  { c: 5, food: 'tangsu', guest: 'boss', H: 46, dips: [d('tang', 50)], bowls: [B('tang', 0, 3, 1.3)], hz: [jug(-3.5, 34, 1.5, 1.1), jug(3.5, 34, 1.5, 1.1, 1.3), jug(0, 20, 1.2, 1.4)], seeds: path([0, 36], [0, 30], [-3, 22], [3, 14]) },
+  { c: 5, food: 'tangsu', guest: 'boss', H: 46, dips: [d('tang', 50)], bowls: [B('tang', 0, 3, 1.3)], hz: [jug(-3.5, 34, 1.5, 1.4), jug(3.5, 34, 1.5, 1.4, 1.4), jug(0, 19, 1, 2)], seeds: path([0, 36], [0, 30], [-3, 22], [3, 14]) },
   { c: 5, food: 'gimmari', guest: 'boss', H: 50, dips: [d('wasabi', 20), d('tteok', 80)], bowls: [B('wasabi', -4), B('soy', 0), B('tteok', 4)], noodle: 'udon', hz: [bite(1, 38, -1), fly(0, 29, 4, 1.8), jug(-2, 20)], seeds: path([-4, 42], [-4, 36], [4, 26], [-4, 14]) },
   { c: 5, food: 'chicken', guest: 'boss', H: 56, dips: [d('yang', 50), d('must', 50)], bowls: [B('yang', -3, 1.2, 1.6), B('must', 3, 1.2, 1.6, 3)], hz: [wind(38, 50, 110), jug(0, 36), bite(-1, 27, 0), fly(0, 18, 4, 1.6)], seeds: path([-2, 46], [-3, 40], [3, 27], [-3, 12]) },
-  { c: 5, food: 'mandu', guest: 'boss', H: 60, dips: [d('soy', 70)], bowls: [B('soy', 0, 4, 1.7)], hz: [jug(-4, 48, 1.3, 1.3), jug(0, 42, 1.3, 1.3, 0.9), jug(4, 36, 1.3, 1.3, 1.7), bite(1, 27, -1, 2.4), bite(-1, 19, 1, 2.4, 1.2)], seeds: path([0, 50], [4, 43], [-3, 34], [-4, 27], [4, 19]) },
-  { c: 5, food: 'tangsu', guest: 'boss', H: 66, reel: 26, dips: [d('soy', 30), d('wasabi', 50), d('tang', 100)], bowls: [B('soy', -4), B('tang', 0), B('wasabi', 4)], hz: [fly(0, 54, 4.5, 1.6), jug(-3, 44), jug(3, 44, 1.3, 1.5, 1.4), bite(1, 32, -1), jug(0, 20, 1.2, 1.7)], seeds: path([-3, 56], [0, 48], [0, 40], [-4, 32], [-4, 14]), tip: '마지막 주문. 세 번 찍으면 찍먹의 승리!' },
+  { c: 5, food: 'mandu', guest: 'boss', H: 60, dips: [d('soy', 70)], bowls: [B('soy', 0, 4, 1.7)], hz: [jug(-3.5, 48, 1.2, 1.9), jug(0, 41, 1.2, 1.9, 0.9), bite(1, 27, -1, 2.4), bite(-1, 19, 1, 2.4, 1.2)], seeds: path([0, 50], [4, 43], [-3, 34], [-4, 27], [4, 19]) },
+  { c: 5, food: 'tangsu', guest: 'boss', H: 66, reel: 26, dips: [d('soy', 30), d('wasabi', 50), d('tang', 100)], bowls: [B('soy', -4), B('tang', 0), B('wasabi', 4)], hz: [fly(0, 54, 4.5, 1.6), jug(-1.5, 44, 1.2, 1.8), jug(3, 44, 1.2, 1.8, 1.5), bite(1, 32, -1), jug(0, 15, 0.9, 2.3)], seeds: path([-3, 56], [0, 48], [0, 40], [-4, 32], [-4, 14]), tip: '마지막 주문. 세 번 찍으면 찍먹의 승리!' },
+  // 7 달나라 (g: 중력 배율)
+  { c: 6, food: 'marsh', guest: 'alien', H: 32, g: 0.45, dips: [d('milk', 50)], bowls: [B('milk', 0, 2.5, 0.6)], seeds: path([-3, 26], [3, 21], [-3, 16], [0, 11]), tip: '달이라서 천천히 떨어지고 높이 튀어요' },
+  { c: 6, food: 'cookie', guest: 'alien', H: 36, g: 0.45, dips: [d('cheese', 60)], bowls: [B('cheese', 3), B('milk', -3)], hz: [fly(0, 24, 4, 1.1)], seeds: path([-3, 29], [3, 24], [-3, 18], [3, 12]) },
+  { c: 6, food: 'fries', guest: 'alien', H: 40, g: 0.45, dips: [d('ketchup', 30), d('cheese', 90)], bowls: [B('ketchup', -3.5), B('cheese', 3.5)], hz: [jug(0, 27, 1.4, 1.6), bite(1, 17, 0.5)], seeds: path([-3, 32], [-4, 25], [-3.5, 15]) },
+  { c: 6, food: 'berry', guest: 'alien', H: 44, g: 0.45, dips: [d('choco', 100)], bowls: [B('choco', 0, 3.5, 0.9)], noodle: 'udon', hz: [wind(24, 38, 70), fly(0, 30, 4, 1.3), fly(0, 19, 4, 1.5, 2)], seeds: path([-3, 36], [3, 30], [-3, 24], [3, 14]) },
+  { c: 6, food: 'mandu', guest: 'alien', H: 52, g: 0.45, reel: 24, dips: [d('soy', 50), d('tteok', 50), d('soy', 100)], bowls: [B('soy', -3.5), B('tteok', 3.5)], hz: [bite(-1, 41, 0), jug(1, 34, 1.4, 1.8), fly(0, 17, 4, 1.2)], seeds: path([3, 44], [3, 38], [-3, 30], [-3.5, 12]), tip: '만두, 달에서 간장을 찍다' },
+];
+
+// 깨로 사는 꾸미기
+export const HATS = [
+  { k: '', name: '맨몸', cost: 0 }, { k: 'helmet', name: '안전모', cost: 15 }, { k: 'egg', name: '계란프라이', cost: 30 }, { k: 'pa', name: '대파 머리', cost: 50 },
+  { k: 'shades', name: '선글라스', cost: 75 }, { k: 'chef', name: '요리사 모자', cost: 100 }, { k: 'cape', name: '히어로 망토', cost: 140 }, { k: 'halo', name: '천사 고리', cost: 180 }, { k: 'crown', name: '찍먹 왕관', cost: 240 },
 ];
 
 // 끝없는 주문: n번째 손님

@@ -5,7 +5,7 @@ export const FH = 2.2;        // 음식 키
 export const BR = 1.9;        // 그릇 반지름
 export const XLIM = 6.2;
 export const DT = 1 / 120;
-const G = 26;
+const GRAV = 26;
 
 export const NOODLES = {
   ramen: { name: '라면 사리', k: 14, c: 0.5, color: 0xffd75e, r: 0.07 },
@@ -56,8 +56,8 @@ export class Sim {
 
   // 세로 가속도. 예측과 실제가 같은 함수를 쓰므로 유령 표시가 항상 맞는다.
   acc(x, y, vy, t, held, L) {
-    const f = this.food;
-    let a = -G - vy * (G / f.vt);
+    const f = this.food, G = GRAV * (this.lv.g || 1);
+    let a = -G - vy * (GRAV / f.vt) * (this.lv.g ? 0.6 : 1);
     if (!held) {
       const s = (this.anchor - y) - L;
       if (s > 0) a += this.noodle.k * f.k * s - vy * this.noodle.c;
@@ -134,7 +134,7 @@ export class Sim {
     for (const s of this.seeds) if (!s.got && Math.hypot(s.x - cx, s.y - cy) < 1.35) { s.got = true; this.got++; this.ev('seed', { x: s.x, y: s.y }); }
     for (const h of this.lv.hz || []) {
       if (h.t === 'fly') { const [fx, fy] = flyPos(h, this.t); if (Math.hypot(fx - cx, fy - cy) < 1.15) return this.fail('fly'); }
-      if (h.t === 'jug' && jugOn(h, this.t) && Math.abs(cx - h.x) < 0.95 && cy < h.y - 0.3 && cy > SURF + 0.6) return this.fail('pour');
+      if (h.t === 'jug' && jugOn(h, this.t) && Math.abs(cx - h.x) < 0.85 && cy < h.y - 0.3 && cy > SURF + 0.6) return this.fail('pour');
       if (h.t === 'bite' && Math.abs(h.y - cy) < 1.25) {
         const e = biteExt(h, this.t), tip = h.side * (XLIM + 2 - (XLIM + 2 - h.reach) * e);
         if (e > 0.25 && (h.side > 0 ? cx > tip - 0.5 : cx < tip + 0.5)) return this.fail('bite');
