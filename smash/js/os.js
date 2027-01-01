@@ -12,7 +12,7 @@ export { E };
 
 // ---------- 떨어진 부품 ----------
 export function addBody(el, x, y, w, h, a = 0, o = {}) {
-  el.classList.add('body-part'); el.style.width = w + 'px'; el.style.height = h + 'px'; LO.append(el);
+  el.classList.add('body-part'); el.style.left = el.style.top = '0px'; el.style.width = w + 'px'; el.style.height = h + 'px'; LO.append(el);
   const b = { el, x, y, w, h, a, vx: o.vx || 0, vy: o.vy || 0, va: o.va || 0, r: (w + h) / 4, burn: el._burn || 0, still: 0, keep: o.keep, tag: o.tag }; el._b = b; os.bodies.push(b);
   if (os.bodies.length > 110) { const i = os.bodies.findIndex(q => !q.keep); if (i >= 0) dropBody(os.bodies[i]); } if (o.tag === 'glyph') { const g = os.bodies.filter(q => q.tag === 'glyph'); if (g.length > 42) dropBody(g[0]); } draw(b); return b;
 }
@@ -30,13 +30,13 @@ function stepBodies(dt) {
   for (let s = 0; s < n; s++) {
     for (const b of B) {
       if (b.held || b.still > 30) continue; b.vy += 2100 * h; const c = Math.cos(b.a), q = Math.sin(b.a); b.x += b.vx * h; b.y += b.vy * h; b.a += b.va * h; b.va *= .995;
-      let hitN = 0; const m = 1, I = (b.w * b.w + b.h * b.h) / 12;
+      let hitN = 0, deep = 0; const m = 1, I = (b.w * b.w + b.h * b.h) / 12;
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const rx = (sx * b.w * c - sy * b.h * q) / 2, ry = (sx * b.w * q + sy * b.h * c) / 2, d = b.y + ry - fl; if (d <= 0) continue; hitN++;
+        const rx = (sx * b.w * c - sy * b.h * q) / 2, ry = (sx * b.w * q + sy * b.h * c) / 2, d = b.y + ry - fl; if (d <= 0) continue; hitN++; deep = Math.max(deep, d);
         const vy = b.vy + b.va * rx, vx = b.vx - b.va * ry; b.y -= d * .6;
         if (vy > 0) { const e = vy > 220 ? .32 : 0, j = (1 + e) * vy / (m + rx * rx / I); b.vy -= j; b.va -= j * rx / I; const jt = clamp(vx / (m + ry * ry / I), -j * .55, j * .55); b.vx -= jt; b.va += jt * ry / I; if (vy > 260) sfx.clack(); }
       }
-      if (hitN && Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.va) * 20 < 34) { b.still++; b.va *= .8; b.vx *= .8; } else b.still = 0;
+      if (hitN && deep < 2.5 && Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.va) * 20 < 34) { b.still++; b.va *= .8; b.vx *= .8; } else b.still = 0;
       const R = b.r; if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx) * .5; } if (b.x > S.W - R) { b.x = S.W - R; b.vx = -Math.abs(b.vx) * .5; } if (b.y < -400) b.vy = Math.max(b.vy, 0);
     }
     for (let i = 0; i < B.length; i++) for (let k = i + 1; k < B.length; k++) {
@@ -97,7 +97,7 @@ export const front = w => { if (w.z !== os.z) { w.z = ++os.z; w.el.style.zIndex 
 export function closeWin(w) { const i = os.wins.indexOf(w); if (i < 0) return; os.wins.splice(i, 1); w.onClose?.(); w.el.remove(); tasks(); }
 const drawWin = w => { w.el.style.transform = `translate(${w.x.toFixed(1)}px,${w.y.toFixed(1)}px) rotate(${w.a.toFixed(4)}rad)`; };
 export function hurtWin(w, v) {
-  if (!os.wins.includes(w)) return; w.hp -= v; const k = w.hp / w.max; if (w.app) os.broken[w.app] = Math.max(os.broken[w.app] || 0, k < .2 ? 3 : k < .5 ? 2 : 1); w.onHit?.(w.app ? os.broken[w.app] : 1);
+  if (!os.wins.includes(w)) return; w.hp -= v; const k = w.hp / w.max; if (w.app) os.broken[w.app] = Math.max(os.broken[w.app] || 0, k < .2 ? 3 : k < .5 ? 2 : 1); w.onHit?.(w.app ? os.broken[w.app] : 1, v);
   if (w.hp <= 0) return shatterWin(w);
   if (k < .55 && w.stage < 2) { w.stage = 2; w.tilt = pick([-1, 1]) * rnd(.09, .2); w.va += w.tilt * 14; word(w.x + w.w / 2, w.y + 30, ['삐걱', '덜컹', '기우뚱'], '#fff'); gags.bill('창틀 파손', 45000); }
   if (k < .25 && w.stage < 3) { w.stage = 3; w.fallen = true; w.vy = 0; w.tilt = pick([-1, 1]) * rnd(.03, .1); }

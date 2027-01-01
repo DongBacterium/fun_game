@@ -86,7 +86,7 @@ export const models = {
   hole() {
     return G(at(sph(30, glow(0x08040f), 0)), at(tor(40, 4, glow(0xb47bff), 0), 0, 0, 0, 1.2, .3), at(tor(52, 2.5, glow(0xff9b4a), 0), 0, 0, 0, 1.25, .25));
   },
-  tape() { return G(at(tor(27, 13, 0x3d7a5c)), at(tor(16, 4, 0xe8c68a, 1))); },
+  tape() { return G(at(tor(27, 13, 0x58a880)), at(tor(16, 4, 0xe8c68a, 1))); },
   cursor() {
     const s = new T.Shape(); [[0, 0], [0, -74], [17, -58], [30, -86], [43, -80], [30, -53], [52, -52]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
     return at(mesh(new T.ExtrudeGeometry(s, { depth: 10, bevelEnabled: false }), 0xffffff, 4), -24, 42);
