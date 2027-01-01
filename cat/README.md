@@ -10,6 +10,7 @@
 | `js/audio.js` | 효과음, 음악, 목소리 합성 (음원 파일 없음) |
 | `js/chars.js` | 사람과 고양이 그리기, `Chars.blame`이 핵심 포즈 |
 | `js/props.js` | 공용 배경 소품, 무대 등록소 `Scenes`와 무대 형식 설명 |
+| `js/paper.js` | 공유용 억울일보 이미지 |
 | `js/scenes/*.js` | 무대 하나에 파일 하나 |
 | `js/game.js` | 규칙, 화면 전환, 저장, 입력 |
 

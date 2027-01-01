@@ -1,7 +1,7 @@
 // 게임 진행: 평화 → 예고 → 감시. 누르고 있으면 사고, 떼면 고양이.
 const Game = (() => {
   const $ = id => document.getElementById(id), I = Ink, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-  const cv = $('cv'), ctx = cv.getContext('2d'), SCR = ['title', 'intro', 'list', 'result', 'fail', 'pause', 'ending'];
+  const cv = $('cv'), ctx = cv.getContext('2d'), SCR = ['title', 'intro', 'list', 'result', 'fail', 'pause', 'ending', 'maker'];
   const PAW = c => `<svg viewBox="0 0 40 40" style="stroke-width:3"><g fill="${c}"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="8" cy="17" rx="4" ry="5"/><ellipse cx="15.500" cy="9" rx="4" ry="5"/><ellipse cx="24.500" cy="9" rx="4" ry="5"/><ellipse cx="32" cy="17" rx="4" ry="5"/></g></svg>`;
   const KEY = 'cat-did-it.v1'; let save = { stars: {}, clips: {}, hat: null, best: 0, muted: false }; try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
@@ -68,13 +68,13 @@ const Game = (() => {
   function press() {
     Snd.init(); if (mode === 'title') { Snd.play('meow'); run.think = { txt: pick(TH), t: 0, d: 2 }; return; } if (mode === 'intro') { show('play'); run.started = true; } if (mode !== 'play') return; if (sc.quiz) { if (run.qs) answer(); return; } down = true; run.held = 0;
   }
-  function release() { if (!down) return; down = false; if (sc.chunk) run.p = Math.floor(run.p * sc.chunk + 1e-6) / sc.chunk; if (mode !== 'play') return; S.pop = 0; run.held = S.hold; S.hold = 0; run.clockRel = clock; Snd.play('pop'); const r = run.looks > 1 ? Math.random() : 0; Chars.cf = r < .5 ? null : r < .7 ? 'dead' : r < .87 ? 'smug' : 'shock'; Chars.hf = r > .3 && r < .6 ? 'limp' : null; }
+  function release() { if (!down) return; down = false; if (sc.chunk) run.p = Math.floor(run.p * sc.chunk + 1e-6) / sc.chunk; if (mode !== 'play') return; S.pop = 0; run.held = S.hold; S.hold = 0; run.clockRel = clock; Snd.play('pop'); run.burst = 1; const r = run.looks > 1 ? Math.random() : 0; Chars.cf = r < .5 ? null : r < .7 ? 'dead' : r < .87 ? 'smug' : 'shock'; Chars.hf = r > .3 && r < .6 ? 'limp' : null; }
 
   function update(dt) {
     clock += dt; S.t += dt; S.pop = Math.min(1, S.pop + dt / .16); run.shake = Math.max(0, run.shake - dt);
-    run.onos = run.onos.filter(o => (o.t += dt) < .6); const looking = S.state === 'look'; S.open = clamp(S.open + (looking ? dt / .09 : -dt / .16));
+    run.burst = Math.max(0, (run.burst || 0) - dt / .28); run.onos = run.onos.filter(o => (o.t += dt) < .6); const looking = S.state === 'look'; S.open = clamp(S.open + (looking ? dt / .09 : -dt / .16));
     for (const q of ['say', 'cap', 'think']) if (run[q] && (run[q].t += dt) > run[q].d) run[q] = null; run.floats = run.floats.filter(f => (f.t += dt / (f.d || 1)) < 1);
-    if (mode === 'title' || mode === 'ending') { S.hold = 0; return; }
+    if (mode === 'title' || mode === 'ending' || mode === 'maker') { S.hold = 0; return; }
     if (mode === 'why') { S.pop = 1; if (run.say) run.say.t = Math.min(run.say.t, .5); return; }
     if (!['play', 'caught', 'finale'].includes(mode)) return;
     if (mode === 'play' && sc.quiz) return quiz(dt);
@@ -107,7 +107,7 @@ const Game = (() => {
 
   // ── 결과 ──
   const shot = document.createElement('canvas'); shot.width = 720; shot.height = 440;
-  function snap() { const g = shot.getContext('2d'), k = V.s * dpr, w = 720 * k, h = 440 * k; draw(g2 => 0, true); try { g.drawImage(cv, W * dpr / 2 - w / 2, (V.oy + 330 * V.s) * dpr, w, h, 0, 0, 720, 440); } catch (e) { } }
+  function snap() { const g = shot.getContext('2d'), k = V.s * dpr, w = 720 * k, h = 440 * k; draw(g2 => 0, true); try { g.drawImage(cv, W * dpr / 2 - w / 2, (V.oy + 238 * V.s) * dpr, w, h, 0, 0, 720, 440); } catch (e) { } }
   function result() {
     if (endless) { endless.n++; if (endless.n > save.best) { save.best = endless.n; store(); } load(rndStage()); return; }
     const st = [1, run.caughtN === 0, run.perfect >= 2].map(Number), n = st.reduce((a, b) => a + b); save.stars[sc.id] = Math.max(save.stars[sc.id] || 0, n); store();
@@ -127,7 +127,7 @@ const Game = (() => {
     if (run.shake > 0 && !clean) g.translate(Math.sin(clock * 90) * run.shake * 22, Math.cos(clock * 77) * run.shake * 16);
     if (mode === 'title') titleArt(); else if (mode === 'ending') endArt(); else {
       const z = mode === 'finale' && run.replied ? 1 + Math.min(.12, (run.el - 1.25) * .5) : 1; if (z > 1 && !clean) { g.translate(-80, 560); g.scale(z, z); g.translate(80, -560); }
-      sc.back(V, S, run.p); sc.obs(S, run.p); const act = (down || (run.gone > 0 && sc.flip) || S.caught || !run.started) && mode !== 'finale' || (mode === 'finale' && !run.replied && false);
+      sc.back(V, S, run.p); sc.obs(S, run.p); if (run.burst > 0 && !clean) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + .2, r = 210 + (1 - run.burst) * 130, q = r + 190 * run.burst, x = -95, y = 640; g.globalAlpha = run.burst; I.poly([[x + Math.cos(a - .05) * r, y + Math.sin(a - .05) * r], [x + Math.cos(a) * q, y + Math.sin(a) * q], [x + Math.cos(a + .05) * r, y + Math.sin(a + .05) * r]], '#fff', 4); } g.globalAlpha = 1; } const act = mode !== 'maker' && (down || (run.gone > 0 && sc.flip) || S.caught || !run.started) && mode !== 'finale' || (mode === 'finale' && !run.replied && false);
       if (act && sc.cat && !run.gone) I.at(sc.cat[0], sc.cat[1] - 0, () => 0);
       Chars.force = S.caught ? 'shock' : null; Chars.sub = run.gone > 0 ? run.sub : null; if (act) sc.act(run.p, S); else sc.hide(run.p, S); Chars.force = null;
       Chars.sub = null; sc.front(V, S, run.p); if (act && sc.cat && !run.gone) Chars.catSit(sc.cat[0] + 14, sc.cat[1], { t: S.t, s: .9, face: S.caught ? 'smug' : S.hold > 2 ? 'shock' : 'dead', look: [1, -.3] });
@@ -165,21 +165,30 @@ const Game = (() => {
   // ── 입력 ──
   const clipCount = () => Scenes.list.reduce((a, s) => a + (save.clips[s.id] || []).filter(Boolean).length, 0);
   function hats() { const n = clipCount(), box = $('hats'); box.innerHTML = ''; for (const [k, h] of [[null, { name: '맨머리', need: 0 }], ...Object.entries(Chars.HATS)]) { const b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 150; const g = c.getContext('2d'); Ink.begin(g, 0); g.translate(75, 96); g.scale(.58, .58); Chars.hat = k; Chars.catHead({ t: 0, face: 'uk' }); b.append(c, h.name); if (n < h.need) { b.disabled = true; b.lastChild.textContent = `기사 ${h.need}개`; } b.className = save.hat === k ? 'sel' : ''; b.onclick = () => { save.hat = Chars.hat = k; store(); Snd.play('meow', 1.2); hats(); }; box.append(b); } Chars.hat = save.hat; }
+  // ── 내 실수도 고양이 탓: 직접 쓰는 억울일보 ──
+  const SUBS = ['현장에서 주황색 털 3가닥 발견', '주인 "나는 정말 몰랐다"', '목격자 "꼬리를 똑똑히 봤다"', '전문가 "고양이라면 가능하다"', '고양이 측 "변호사와 말하라냥"', '발 도장 대조 결과 99.9% 일치', '이웃 주민 "평소엔 조용한 고양이"'];
+  let mk = { i: 0, s: 0 };
+  function maker() { show('maker'); stage(); preview(); }
+  function stage() { const c = Scenes.list.filter(s => !s.flip && !s.quiz); sc = c[mk.i % c.length]; S = newS(); run = newRun(); S.state = 'look'; S.open = 1; S.face = 'believe'; run.p = 1; Chars.cf = Chars.hf = null; snap(); }
+  function preview() { const t = $('mText').value.trim() || $('mText').placeholder, n = $('mName').value.trim() || $('mName').placeholder; Paper.draw($('mPic'), { h: `"${t}" 범인은 고양이`, s: SUBS[mk.s % SUBS.length], q: `"제가 안 그랬어요. 고양이가 했어요" ${n}`, photo: shot }); }
+  const sent = { shared: '보냈어요', saved: '사진으로 저장했어요', fail: '저장 실패. 고양이가…', cancel: '' };
+  async function out(btn, cv, text) { const t = btn.textContent, r = sent[await Paper.send(cv, text)]; if (!r) return; btn.textContent = r; setTimeout(() => btn.textContent = t, 1700); }
   const unlocked = i => i === 0 || save.stars[Scenes.list[i - 1].id];
-  const labels = () => { const t = Snd.muted ? '소리 켜기' : '소리 끄기'; $('bMute').textContent = $('bMute2').textContent = t; $('bEndless').textContent = save.best ? `무한 발뺌 ${save.best}건` : '무한 발뺌'; };
+  const labels = () => { const ni = Scenes.list.findIndex(s => !save.stars[s.id]); $('bStart').textContent = ni > 0 ? `이어서 사고 치기 ${ni + 1}/${Scenes.list.length}` : '사고 치러 가기'; const t = Snd.muted ? '소리 켜기' : '소리 끄기'; $('bMute').textContent = $('bMute2').textContent = t; $('bEndless').textContent = save.best ? `무한 발뺌 ${save.best}건` : '무한 발뺌'; };
   const mute = () => { Snd.init(); Snd.mute(!Snd.muted); save.muted = Snd.muted; store(); labels(); };
   const on = (id, f) => $(id).addEventListener('click', e => { Snd.init(); Snd.play('pop'); f(e); });
   const pause = () => { if (mode !== 'play') return; down = false; S.hold = 0; show('pause'); Snd.hush(true); };
   let pid = -1; cv.addEventListener('pointerdown', e => { e.preventDefault(); if (down) return; pid = e.pointerId; press(); }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === pid) release(); }); addEventListener('blur', () => { release(); pause(); });
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); pause(); } Snd.suspend(document.hidden); });
-  addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space' && mode !== 'title') e.preventDefault(); return; } if (e.code === 'Escape') return mode === 'play' ? pause() : 0; if (e.code !== 'Space' && e.code !== 'Enter') return; if (document.activeElement && document.activeElement.tagName === 'BUTTON' && !['play', 'intro'].includes(mode)) return; e.preventDefault(); document.activeElement?.blur?.(); if (mode === 'title') { Snd.init(); start(); } else if (mode === 'result') next(); else if (mode === 'pause') $('bResume').click(); else press(); });
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.repeat) { if (e.code === 'Space' && mode !== 'title') e.preventDefault(); return; } if (e.code === 'Escape') return mode === 'play' ? pause() : 0; if (e.code !== 'Space' && e.code !== 'Enter') return; if (document.activeElement && document.activeElement.tagName === 'BUTTON' && !['play', 'intro'].includes(mode)) return; e.preventDefault(); document.activeElement?.blur?.(); if (mode === 'title') { Snd.init(); start(); } else if (mode === 'result') next(); else if (mode === 'pause') $('bResume').click(); else press(); });
   addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') release(); });
   const start = () => { endless = null; let i = Scenes.list.findIndex(s => !save.stars[s.id]); load(i < 0 ? 0 : i); }, next = () => idx + 1 < Scenes.list.length ? load(idx + 1) : ending();
   on('bStart', start); on('bNext', next); on('bAgain', () => load(idx)); on('bRetry', () => { if (endless) { endless = { n: 0 }; run.lives = 3; run.revived = false; load(rndStage()); } else load(idx); });
   on('bEndless', () => { endless = { n: 0 }; run = newRun(); load(rndStage()); }); on('bMute', mute); on('bMute2', mute); on('bPause', pause);
   on('bResume', () => { show('play'); if (!sc.quiz) toAway(); }); on('bRevive', () => { run.revived = true; run.lives = 1; S.caught = 0; show('play'); hud(true); if (sc.quiz) { run.qs = null; return; } toAway(); S.pop = 0; Snd.play('meow'); });
   on('bList', () => { $('grid').innerHTML = ''; Scenes.list.forEach((s, i) => { const b = document.createElement('button'), n = save.stars[s.id] || 0; b.style.background = s.color; b.disabled = !unlocked(i); b.innerHTML = `<span></span><div class="paws">${[0, 1, 2].map(k => `<i class="${k < n ? '' : 'off'}">${PAW('#ffd23e')}</i>`).join('')}</div>`; b.firstChild.textContent = b.disabled ? '???' : s.title; b.onclick = () => { Snd.play('pop'); load(i); }; $('grid').append(b); }); let cn = 0; $('clips').innerHTML = ''; Scenes.list.forEach((s, i) => s.why.forEach((w, k) => { const d = document.createElement('div'), got = save.clips[s.id] && save.clips[s.id][k]; cn += got ? 1 : 0; if (!unlocked(i)) return; d.className = got ? '' : 'no'; d.textContent = got ? w.h : `${s.title}: 아직 못 쓴 기사`; $('clips').append(d); })); $('clipN').textContent = `${cn}/${Scenes.list.length * 3}`; hats(); show('list'); });
-  on('bShare', async e => { const b = e.target, t = shareText(); try { await navigator.clipboard.writeText(t); b.textContent = '복사했어요'; } catch (_) { b.textContent = '복사 실패. 고양이가…'; } setTimeout(() => b.textContent = '자랑하기', 1500); });
+  on('bShare', e => { const c = document.createElement('canvas'), w = run.why; Paper.draw(c, { h: w.h, s: w.s, q: w.q, photo: shot }); out(e.target, c, shareText()); });
+  on('bMaker', maker); on('bPhoto', () => { mk.i++; stage(); preview(); }); on('bSub', () => { mk.s++; preview(); }); on('bSend', e => out(e.target, $('mPic'), '제가 안 그랬어요. 고양이가 했어요.')); for (const k of ['mText', 'mName']) $(k).addEventListener('input', preview); $('mForm').addEventListener('submit', e => { e.preventDefault(); document.activeElement.blur(); });
   document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', home)); addEventListener('resize', resize);
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone; if (ios) $('bInstall').hidden = false;
   let bip; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; $('bInstall').hidden = false; }); on('bInstall', async () => { if (!bip) { $('bInstall').textContent = '공유 버튼에서 "홈 화면에 추가"'; return; } bip.prompt(); await bip.userChoice; bip = null; $('bInstall').hidden = true; });

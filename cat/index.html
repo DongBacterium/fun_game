@@ -31,7 +31,7 @@
   <div class="foot">
     <button id="bStart" class="big">사고 치러 가기</button>
     <div class="row"><button id="bList">사건 기록</button><button id="bEndless">무한 발뺌</button></div>
-    <div class="row small"><button id="bMute"></button><button id="bInstall" hidden>앱으로 설치</button></div>
+    <div class="row small"><button id="bMaker">내 실수도 고양이 탓</button><button id="bMute"></button><button id="bInstall" hidden>앱으로 설치</button></div>
   </div>
 </section>
 
@@ -62,12 +62,21 @@
 <section id="pause" class="scr" hidden><div class="card"><h2>잠깐 멈춤</h2><p>제가 멈춘 거 아닙니다. 고양이가 눌렀어요.</p></div>
   <button id="bResume" class="big">계속하기</button><div class="row small"><button id="bMute2"></button><button data-home>처음으로</button></div></section>
 
+<section id="maker" class="scr" hidden>
+  <canvas id="mPic" width="1080" height="1350" aria-label="억울일보 미리 보기"></canvas>
+  <form id="mForm"><label for="mText">내가 한 실수</label><input id="mText" maxlength="26" placeholder="숙제를 안 냈다" autocomplete="off" enterkeyhint="done">
+    <label for="mName">내 이름</label><input id="mName" maxlength="8" placeholder="김집사" autocomplete="off" enterkeyhint="done"></form>
+  <div class="row small"><button id="bPhoto">사진 바꾸기</button><button id="bSub">부제 바꾸기</button></div>
+  <div class="row"><button id="bSend" class="big">기사 내보내기</button></div><div class="row small"><button data-home>처음으로</button></div>
+</section>
+
 <section id="ending" class="scr" hidden><div class="roll"><div id="roll"></div></div><p>"이 게임은 또 누가 만들었어?!"</p><button data-home class="big">고양이가 했어요</button></section>
 
 <script src="./js/ink.js"></script>
 <script src="./js/audio.js"></script>
 <script src="./js/chars.js"></script>
 <script src="./js/props.js"></script>
+<script src="./js/paper.js"></script>
 <script src="./js/scenes/01-cake.js"></script>
 <script src="./js/scenes/02-rank.js"></script>
 <script src="./js/scenes/03-class.js"></script>
