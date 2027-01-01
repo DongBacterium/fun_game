@@ -3,7 +3,7 @@ const Game = (() => {
   const $ = id => document.getElementById(id), I = Ink, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const cv = $('cv'), ctx = cv.getContext('2d'), SCR = ['title', 'intro', 'list', 'result', 'fail', 'pause', 'ending', 'maker'];
   const PAW = c => `<svg viewBox="0 0 40 40" style="stroke-width:3"><g fill="${c}"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="8" cy="17" rx="4" ry="5"/><ellipse cx="15.500" cy="9" rx="4" ry="5"/><ellipse cx="24.500" cy="9" rx="4" ry="5"/><ellipse cx="32" cy="17" rx="4" ry="5"/></g></svg>`;
-  const KEY = 'cat-did-it.v1'; let save = { stars: {}, clips: {}, hat: null, best: 0, muted: false }; try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { }
+  const KEY = 'cat-did-it.v1'; let save = { stars: {}, clips: {}, hat: null, hot: false, best: 0, muted: false }; try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
   const BLAME = '고양이가 했어요', PAT = 4.2, GONE = 1.9;
 
@@ -16,10 +16,10 @@ const Game = (() => {
   const show = m => { mode = m; $('pad').hidden = !['play', 'caught'].includes(m); $('why').hidden = m !== 'why'; SCR.forEach(x => $(x).hidden = x !== m); $('hud').hidden = !['play', 'intro', 'caught', 'finale', 'why'].includes(m); };
   const blameText = () => sc.blameText || BLAME;
   const home = () => { endless = null; down = false; sc = Scenes.list[0]; S = newS(); run = newRun(); Snd.music('title'); Snd.tempo(1); Snd.hush(false); labels(); show('title'); };
-  const speed = () => endless ? 1 + endless.n * .07 : 1;
+  const speed = () => endless ? 1 + endless.n * .07 : save.hot ? 1.35 : 1;
   function load(i) {
     idx = i; sc = Scenes.list[i]; const keep = endless ? run.lives : 3, rev = endless && run.revived; S = newS(); run = newRun(); run.lives = keep; run.revived = rev; down = false;
-    run.dur = rnd(...sc.gap) * .8 + .6; $('iNo').textContent = endless ? `무한 발뺌 ${endless.n + 1}번째` : `사건 ${i + 1}`; $('iTitle').textContent = sc.title; $('iText').textContent = sc.intro; const hw = sc.how || [['꾹 누르기', sc.verb], ['손 떼기', blameText() + '!']]; $('iHowA').textContent = hw[0][0]; $('iVerb').textContent = hw[0][1]; $('iHowB').textContent = hw[1][0]; $('iBlame').textContent = hw[1][1]; $('iPress').textContent = sc.quiz ? '눌러서 시작' : '꾹 눌러서 시작';
+    run.dur = rnd(...sc.gap) * .8 + .6; $('iNo').textContent = endless ? `무한 발뺌 ${endless.n + 1}번째` : `${save.hot ? '매운맛 ' : ''}사건 ${i + 1}`; $('iTitle').textContent = sc.title; $('iText').textContent = sc.intro; const hw = sc.how || [['꾹 누르기', sc.verb], ['손 떼기', blameText() + '!']]; $('iHowA').textContent = hw[0][0]; $('iVerb').textContent = hw[0][1]; $('iHowB').textContent = hw[1][0]; $('iBlame').textContent = hw[1][1]; $('iPress').textContent = sc.quiz ? '눌러서 시작' : '꾹 눌러서 시작';
     $('iTip').textContent = sc.tip || '';
     $('goalName').textContent = sc.goal; $('padT').textContent = sc.verb; $('padS').textContent = sc.quiz ? '초록일 때 누르세요' : `떼면 "${blameText()}"`; hud(true); Snd.music(sc.music); Snd.hush(false); show('intro');
   }
@@ -57,7 +57,7 @@ const Game = (() => {
   function miss(txt) { run.qs = 'bad'; run.qt = 0; run.caughtN++; run.lives--; S.face = 'angry'; S.caught = 1; run.shake = .6; say(txt, 1.5); cap(pick(['…땀입니다', '삑!', '아 그게', '목이 말라서요']), 1.5, 70); Snd.hush(true); Snd.play('caught'); buzz([60, 40, 120]); hud(true); }
   function quiz(dt) {
     if (!run.qs) ask(); run.qt += dt; S.open = 1; S.state = 'look'; S.pop = 1; S.beat = Math.abs(Math.sin(clock * (5 + run.q)));
-    if (run.qs === 'ask') { const b = Math.floor((run.ph + 1.57) / 3.1416); run.ph += dt * (2.1 + run.q * .42); if (Math.floor((run.ph + 1.57) / 3.1416) !== b) Snd.play('key'); if (run.qt > 9) miss('왜 대답을 못 하시죠?!'); }
+    if (run.qs === 'ask') { const b = Math.floor((run.ph + 1.57) / 3.1416); run.ph += dt * (2.1 + run.q * .42) * speed(); if (Math.floor((run.ph + 1.57) / 3.1416) !== b) Snd.play('key'); if (run.qt > 9) miss('왜 대답을 못 하시죠?!'); }
     else if (run.qs === 'ok' && run.qt > 1.55) run.q >= sc.quiz.length ? (S.talk = false, win()) : ask();
     else if (run.qs === 'bad' && run.qt > 1.6) { S.caught = 0; run.lives <= 0 ? fail() : ask(); }
   }
@@ -107,7 +107,7 @@ const Game = (() => {
 
   // ── 결과 ──
   const shot = document.createElement('canvas'); shot.width = 720; shot.height = 440;
-  function snap() { const g = shot.getContext('2d'), k = V.s * dpr, w = 720 * k, h = 440 * k; draw(g2 => 0, true); try { g.drawImage(cv, W * dpr / 2 - w / 2, (V.oy + 238 * V.s) * dpr, w, h, 0, 0, 720, 440); } catch (e) { } }
+  function snap() { const g = shot.getContext('2d'), k = V.s * dpr, w = 720 * k, h = 440 * k; draw(g2 => 0, true); try { g.drawImage(cv, W * dpr / 2 - w / 2, (V.oy + 262 * V.s) * dpr, w, h, 0, 0, 720, 440); } catch (e) { } }
   function result() {
     if (endless) { endless.n++; if (endless.n > save.best) { save.best = endless.n; store(); } load(rndStage()); return; }
     const st = [1, run.caughtN === 0, run.perfect >= 2].map(Number), n = st.reduce((a, b) => a + b); save.stars[sc.id] = Math.max(save.stars[sc.id] || 0, n); store();
@@ -121,7 +121,8 @@ const Game = (() => {
   const shareText = () => endless ? `고양이가 ${save.best}건 했어요\nhttps://dongbacterium.github.io/fun_game/cat/` : `[억울일보] ${run.why ? run.why.h : sc.why[0].h}\n제가 안 그랬어요. 고양이가 했어요.\nhttps://dongbacterium.github.io/fun_game/cat/`;
 
   // ── 그리기 ──
-  function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; const land = W > H, top = land ? 70 : 0, h = land ? 940 : 1040, s = Math.min(W / 760, H / h); V.s = s; V.ox = W / 2; V.oy = (H - h * s) * (land ? 1 : H - h * s < 260 ? .2 : .42) - top * s; V.l = -W / 2 / s; V.r = W / 2 / s; V.t = -V.oy / s; V.b = (H - V.oy) / s; }
+  let cap2 = 2, slow = 0; // 느린 기기에서는 해상도를 낮춰 부드러움을 지킨다
+  function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(cap2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; const land = W > H, top = land ? 70 : 0, h = land ? 940 : 1040, s = Math.min(W / 760, H / h); V.s = s; V.ox = W / 2; V.oy = (H - h * s) * (land ? 1 : H - h * s < 260 ? .2 : .42) - top * s; V.l = -W / 2 / s; V.r = W / 2 / s; V.t = -V.oy / s; V.b = (H - V.oy) / s; }
   function draw(_, clean) {
     const g = ctx; I.begin(g, clock); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.save(); g.translate(V.ox, V.oy); g.scale(V.s, V.s);
     if (run.shake > 0 && !clean) g.translate(Math.sin(clock * 90) * run.shake * 22, Math.cos(clock * 77) * run.shake * 16);
@@ -186,15 +187,16 @@ const Game = (() => {
   on('bStart', start); on('bNext', next); on('bAgain', () => load(idx)); on('bRetry', () => { if (endless) { endless = { n: 0 }; run.lives = 3; run.revived = false; load(rndStage()); } else load(idx); });
   on('bEndless', () => { endless = { n: 0 }; run = newRun(); load(rndStage()); }); on('bMute', mute); on('bMute2', mute); on('bPause', pause);
   on('bResume', () => { show('play'); if (!sc.quiz) toAway(); }); on('bRevive', () => { run.revived = true; run.lives = 1; S.caught = 0; show('play'); hud(true); if (sc.quiz) { run.qs = null; return; } toAway(); S.pop = 0; Snd.play('meow'); });
-  on('bList', () => { $('grid').innerHTML = ''; Scenes.list.forEach((s, i) => { const b = document.createElement('button'), n = save.stars[s.id] || 0; b.style.background = s.color; b.disabled = !unlocked(i); b.innerHTML = `<span></span><div class="paws">${[0, 1, 2].map(k => `<i class="${k < n ? '' : 'off'}">${PAW('#ffd23e')}</i>`).join('')}</div>`; b.firstChild.textContent = b.disabled ? '???' : s.title; b.onclick = () => { Snd.play('pop'); load(i); }; $('grid').append(b); }); let cn = 0; $('clips').innerHTML = ''; Scenes.list.forEach((s, i) => s.why.forEach((w, k) => { const d = document.createElement('div'), got = save.clips[s.id] && save.clips[s.id][k]; cn += got ? 1 : 0; if (!unlocked(i)) return; d.className = got ? '' : 'no'; d.textContent = got ? w.h : `${s.title}: 아직 못 쓴 기사`; $('clips').append(d); })); $('clipN').textContent = `${cn}/${Scenes.list.length * 3}`; hats(); show('list'); });
+  on('bList', () => { $('grid').innerHTML = ''; Scenes.list.forEach((s, i) => { const b = document.createElement('button'), n = save.stars[s.id] || 0; b.style.background = s.color; b.disabled = !unlocked(i); b.innerHTML = `<span></span><div class="paws">${[0, 1, 2].map(k => `<i class="${k < n ? '' : 'off'}">${PAW('#ffd23e')}</i>`).join('')}</div>`; b.firstChild.textContent = b.disabled ? '???' : s.title; b.onclick = () => { Snd.play('pop'); load(i); }; $('grid').append(b); }); $('bHot').hidden = !Scenes.list.every(s => save.stars[s.id]); $('bHot').textContent = save.hot ? '순한맛으로 돌아가기' : '매운맛 켜기 (눈치가 빨라져요)'; let cn = 0; $('clips').innerHTML = ''; Scenes.list.forEach((s, i) => s.why.forEach((w, k) => { const d = document.createElement('div'), got = save.clips[s.id] && save.clips[s.id][k]; cn += got ? 1 : 0; if (!unlocked(i)) return; d.className = got ? '' : 'no'; d.textContent = got ? w.h : `${s.title}: 아직 못 쓴 기사`; $('clips').append(d); })); $('clipN').textContent = `${cn}/${Scenes.list.length * 3}`; hats(); show('list'); });
   on('bShare', e => { const c = document.createElement('canvas'), w = run.why; Paper.draw(c, { h: w.h, s: w.s, q: w.q, photo: shot }); out(e.target, c, shareText()); });
+  on('bHot', e => { save.hot = !save.hot; store(); e.target.textContent = save.hot ? '순한맛으로 돌아가기' : '매운맛 켜기 (눈치가 빨라져요)'; });
   on('bMaker', maker); on('bPhoto', () => { mk.i++; stage(); preview(); }); on('bSub', () => { mk.s++; preview(); }); on('bSend', e => out(e.target, $('mPic'), '제가 안 그랬어요. 고양이가 했어요.')); for (const k of ['mText', 'mName']) $(k).addEventListener('input', preview); $('mForm').addEventListener('submit', e => { e.preventDefault(); document.activeElement.blur(); });
   document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', home)); addEventListener('resize', resize);
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone; if (ios) $('bInstall').hidden = false;
   let bip; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; $('bInstall').hidden = false; }); on('bInstall', async () => { if (!bip) { $('bInstall').textContent = '공유 버튼에서 "홈 화면에 추가"'; return; } bip.prompt(); await bip.userChoice; bip = null; $('bInstall').hidden = true; });
   if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('./sw.js').catch(() => { });
 
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!Game.manual) { if (mode !== 'pause') update(dt); draw(); } requestAnimationFrame(frame); }
+  function frame(now) { if (now - last > 27 && now - last < 120 && !document.hidden) { if (++slow > 50 && cap2 > 1) { cap2 -= .5; slow = 0; resize(); } } else slow = Math.max(0, slow - .5); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!Game.manual) { if (mode !== 'pause') update(dt); draw(); } requestAnimationFrame(frame); }
   { const all = JSON.stringify(Scenes.list.map(s => [s, String(s.back), String(s.obs), String(s.front)])) + '일이삼사0123456789%만원카드인내심칼발뺌탈주렉공유기' + BLAME; for (const f of ['40px Jua', "40px 'Black Han Sans'", "800 20px 'Nanum Myeongjo'"]) document.fonts?.load(f, all).catch(() => { }); }
   Chars.hat = save.hat; Snd.mute(save.muted); resize(); home(); requestAnimationFrame(frame);
   return { load, press, release, update, draw, home, snap, ending, win, get S() { return S; }, get run() { return run; }, get mode() { return mode; }, get sc() { return sc; }, get V() { return V; }, set endless(v) { endless = v; }, save, manual: false };

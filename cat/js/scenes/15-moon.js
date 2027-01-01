@@ -2,6 +2,12 @@
   const I = Ink, C = Chars, P = Props;
   const B = []; for (let i = 0; i < 26; i++) { const k = i / 26; B.push([-190 + k * 400 + I.hash(i, 1) * 26, Math.sin(i * 2.4) * (170 - Math.abs(k - .45) * 150)]); }
   const glass = (r = 124) => () => { I.g.save(); I.g.globalAlpha = .13; I.oval(0, -6, r, r, '#e8fbff', 0); I.g.restore(); I.oval(0, -6, r, r, null, 7); I.line([[-r * .68, -r * .5], [-r * .4, -r * .76]], '#fff', 9); };
+  // 먹힌 달은 한 입 먹을 때만 새로 그려 둔다: 잉크색 달 위에 조금 더 파먹힌 노란 달을 겹치면 테두리가 생긴다
+  function moon(n) {
+    const layer = (r, bite, paint) => { const c = document.createElement('canvas'); c.width = c.height = 880; const g = c.getContext('2d'); g.scale(2, 2); g.translate(220, 220); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bite > 60 ? '#ffe27a' : I.INK; g.fill(); if (paint) paint(g); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(B[i][0], B[i][1], bite, 0, 7); g.fill(); } return c; };
+    const a = layer(200, 57), b = layer(192, 65, g => { for (const [x, y, r] of [[-70, -80, 34], [60, -40, 46], [-30, 70, 40], [100, 80, 26], [-120, 20, 20], [20, -140, 18]]) { g.beginPath(); g.ellipse(x, y, r, r * .9, 0, 0, 7); g.fillStyle = '#eec04a'; g.fill(); g.lineWidth = 5; g.strokeStyle = I.INK; g.stroke(); } });
+    const g = a.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.drawImage(b, 0, 0); return a;
+  }
   Scenes.add({
     id: 'moon', title: '달은 치즈 맛', verb: '달 갉아먹기', goal: '먹은 달', who: '외계인', intro: '그 로켓에 우리가 타고 있었다. 온 김에 달이나 먹자.', color: '#2a2a6a', music: 'space',
     bx: -130, pat: 3.2, time: 21, gap: [1.19, 2.72], tell: [.62, .85], look: [1.2, 2.2], fake: .4, dbl: .4, sfx: 'munch', every: .2, signal: ['ufo', .6], tellText: '삐용삐용',
@@ -15,11 +21,7 @@
     ],
     back(V, S, p) {
       I.flat(V.l, V.t, V.r - V.l, V.b - V.t, '#211f55'); for (let i = 0; i < 90; i++) { const x = V.l + (I.hash(i, 1) + 1) / 2 * (V.r - V.l), y = V.t + (I.hash(i, 2) + 1) / 2 * (V.b - V.t); I.g.fillStyle = i % 7 ? '#fff' : '#ffd23e'; I.g.globalAlpha = .4 + .6 * Math.abs(Math.sin(S.t * 2 + i)); I.g.fillRect(x, y, 5, 5); } I.g.globalAlpha = 1;
-      const n = Math.floor(p * 26 + .001), g = I.g; g.save(); g.translate(180, 470);
-      if (p < .985) { const hole = new Path2D(); hole.rect(-400, -400, 800, 800); g.save(); for (let i = 0; i < n; i++) { const q = new Path2D(); q.rect(-400, -400, 800, 800); q.arc(B[i][0], B[i][1], 62, 0, 7); g.clip(q, 'evenodd'); }
-        I.oval(0, 0, 196, 192, '#ffe27a', 8); for (const [x, y, r] of [[-70, -80, 34], [60, -40, 46], [-30, 70, 40], [100, 80, 26], [-120, 20, 20], [20, -140, 18]]) I.oval(x, y, r, r * .9, '#eec04a', 5);
-        for (let i = 0; i < n; i++) { g.beginPath(); g.arc(B[i][0], B[i][1], 64, 0, 7); g.save(); g.clip(new Path2D('M-196 0A196 192 0 1 0 196 0A196 192 0 1 0 -196 0')); g.lineWidth = 11; g.strokeStyle = I.INK; g.stroke(); g.restore(); } g.restore(); }
-      else I.text('(있었음)', 0, 0, 50, '#8d8ad0'); g.restore();
+      const n = Math.floor(p * 26 + .001); if (p < .985) { if (n !== this.n) { this.n = n; this.pic = moon(n); } I.g.drawImage(this.pic, 180 - 220, 470 - 220, 440, 440); } else I.text('(있었음)', 180, 470, 50, '#8d8ad0');
     },
     obs(S) {
       const o = Math.max(S.open, S.state === 'tell' ? S.k * .3 : 0), x = -210, y = -60 + o * 300; if (o < .01) return;
