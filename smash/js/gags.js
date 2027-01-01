@@ -27,6 +27,7 @@ export const STICKERS = {
   seed: ['터보', '해바라기씨 부스터', '햄스터에게 해바라기씨를 준다', '#2b2622'],
   cash: ['파산', '수리비 1억', '수리비 1억 원을 넘긴다', '#b5202d'],
   newpc: ['새거', '택배 왔습니다', '새 컴퓨터를 받는다', '#2f7de0'],
+  burn: ['증거', '증거 인멸', '사직서를 불태운다', '#a8481c'],
   rush: ['60초', '퇴근 직전의 분노', '1분 도전을 끝까지 한다', '#e0452b'],
   blackhole: ['끝', '사건의 지평선', '블랙홀을 얻어서 쓴다', '#17100c'],
 };
@@ -36,6 +37,7 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 let shown = 0, lines = {}, total = 0; export const weaponUse = {};
 export const gags = {
   save, store, get total() { return total; }, get lines() { return lines; }, onSticker: [],
+  hint() { const k = Object.keys(STICKERS).filter(k => !save.got[k] && k !== 'blackhole'); return k.length ? STICKERS[k[Math.random() * k.length | 0]][2] : null; },
   count() { return Object.keys(save.got).filter(k => STICKERS[k]).length; },
   bill(label, cost, n = 1) { const l = lines[label] ||= { n: 0, sum: 0 }; l.n += n; l.sum += cost * n; total += cost * n; if (total >= 1e8) gags.got('cash'); if (total > save.best) save.best = total; },
   reset() { lines = {}; total = 0; shown = 0; store(); },
@@ -55,8 +57,9 @@ export function openReceipt({ onNew, pcName, nextName, rush, again }) {
   m.innerHTML = `<div class="receipt" role="dialog" aria-label="수리비 영수증"><h2>수리비 영수증</h2><p class="c">${pcName}${rush ? ' · 1분 도전' : ''}</p><p class="c">${new Date().toLocaleString('ko-KR')}</p>
   <ul>${top.map(([k, v]) => `<li><span>${k} ×${v.n}</span><span>${won(v.sum)}</span></li>`).join('') || '<li><span>아직 멀쩡함</span><span>0원</span></li>'}${rest.length ? `<li><span>그 밖의 ${rest.length}건</span><span>${won(rest.reduce((a, r) => a + r[1].sum, 0))}</span></li>` : ''}<li><span>햄스터 위로금</span><span>해바라기씨 ${Math.max(1, Math.round(total / 3e6))}알</span></li></ul>
   <p class="sum"><span>합계</span><b>${won(vat)}</b></p><p class="c" style="margin-top:12px">당신은 <b>${rank(total)}</b></p><p class="c">${rush ? `1분 최고 기록 ${won(save.rush)}${rush === 'new' ? ' (신기록!)' : ''}` : `최고 기록 ${won(save.best)}`}</p><blockquote>${HAM[Math.random() * HAM.length | 0]}<br>햄스터 (거주자)</blockquote>
-  <div class="btns"><button class="rbtn wide red" id="rNew">${rush ? '한 번 더' : nextName === '화면 고치기' ? nextName : '새 컴퓨터 받기: ' + nextName}</button><button class="rbtn" id="rGo">부서진 채로 계속</button><button class="rbtn soft" id="rCopy">자랑 복사</button></div></div>`; m.hidden = false;
+  <div class="btns"><button class="rbtn wide red" id="rNew">${rush ? '한 번 더' : nextName === '화면 고치기' ? nextName : '새 컴퓨터 받기: ' + nextName}</button><button class="rbtn" id="rGo">부서진 채로 계속</button><button class="rbtn soft" id="rCopy">자랑 복사</button><button class="rbtn soft wide" id="rCat">고양이가 했다고 하기</button></div></div>`; m.hidden = false;
   $('#rGo').onclick = close; $('#rNew').onclick = () => { close(); onNew(); };
+  $('#rCat').onclick = e => { sfx.meow(); const s = m.querySelector('.sum b'); s.textContent = '고양이 앞으로 청구'; s.style.cssText = 'font-size:21px;transform:rotate(-4deg)'; m.querySelector('blockquote').innerHTML = '“야옹.” (번역: 나 아님)<br>고양이 (용의자)'; e.target.disabled = true; e.target.textContent = '접수했습니다. 발자국 대조 중'; };
   $('#rCopy').onclick = async e => { const t = `[컴퓨터 부시기${rush ? ' 1분 도전' : ''}] 수리비 ${won(total)} 나왔다.\n내 등급: ${rank(total)}\n${top.slice(0, 3).map(([k, v]) => `${k} ×${v.n}`).join(', ')}\n부숴도 켜집니다. https://dongbacterium.github.io/fun_game/smash/`; try { await navigator.clipboard.writeText(t); e.target.textContent = '복사했어요'; } catch { e.target.textContent = '복사가 막혔어요'; } };
   $('#rGo').focus({ preventScroll: true });
 }

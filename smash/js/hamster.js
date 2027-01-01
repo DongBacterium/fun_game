@@ -17,7 +17,7 @@ const L = {
   after: ['집이... 넓어졌네요.', '놀랍게도 아직 켜져요. 제가 더 놀랐어요.'], cursor: ['드디어 평화가... 청테이프 가져올게요.', '이제 일하시는 거예요? 이 상태로요?', '안 보이는 부분은 상상으로 쓰시면 돼요.'],
   fix: ['짠! 새것 같죠?', '접착력은 마음이에요.', '이거 보증 끝났어요 이제.', '청테이프는 못 고치는 게 없어요.'], pop: ['그 팝업은 저도 싫었어요. 잘하셨어요.', '속이 다 시원하네요!'], poke: ['간지러워요!', '거긴 제 방이에요.', '노크 좀요!', '월세 내실 거 아니면 나가 주세요.'], icon: ['아이콘이 바닥에! 그래도 눌러는 져요.', '떨어진 건 3초 안에 주우면 괜찮아요.'], pet: ['헤헤.', '월급 올려 주시는 거예요?', '거기 말고 귀 뒤요.', '손 씻고 오셨어요?', '쓰다듬는다고 수리비가 깎이진 않아요.'], rush: ['10초마다 무기가 바뀌어요! 저는 숨을게요!'], seed: ['이 맛이야!! 쳇바퀴 풀가동!'], newpc: ['이사 왔어요. 여기도 제가 돌려요.', '전 집보다 방음이 안 되네요.'],
 };
-let out, t = 0, sayT = 0, cool = 0, text = '', shown = 0, peekT = 0, jobT = 8, job = null, turbo = 0;
+let out, t = 0, sayT = 0, cool = 0, text = '', shown = 0, peekT = 0, jobT = 8, job = null, turbo = 0, idle = 0;
 export const ham = {
   mode: 'desk', x: 0, y: 0, tx: 0, revealed: false,
   init() { out = models.hamster(); out.scale.setScalar(.85); scene.add(out); ham.home(); },
@@ -43,6 +43,7 @@ export const ham = {
     else if (ham.mode === 'repair') { const dx = job.x - ham.x, dy = job.y + 40 - ham.y, d = Math.hypot(dx, dy); if (d > 8) { run = true; const v = Math.min(d, 260 * dt); ham.x += dx / d * v; ham.y += dy / d * v; } else { job.t -= dt; if (job.t < 0) { dmg.tape(job.x, job.y, [.5, -.5, .1][job.n % 3] + rnd(-.1, .1), rnd(110, 150)); sfx.tape(); job.n++; job.t = .45; if (job.n > 2) { ham.say('fix', true); job = null; jobT = rnd(9, 15); ham.back(); } } } }
     else if (ham.mode === 'desk') { const d = ham.tx - ham.x; if (Math.abs(d) > 4) { run = true; ham.x += Math.sign(d) * Math.min(Math.abs(d), 420 * dt); } ham.y = S.H - os.floor; }
     if (cursor && os.autofix !== false && !os.drag) { jobT -= dt; if (jobT < 0 && (ham.mode === 'inside' || ham.mode === 'desk')) { const w = dmg.worst(); if (w) { const q = ham.pos(); ham.x = q[0]; ham.y = q[1] + 60; ham.mode = 'repair'; inside.ham.mode = 'out'; job = { ...w, n: 0, t: .2 }; u.tape.visible = true; sfx.squeak(); } else jobT = 6; } }
+    idle = sayT > 0 ? 0 : idle + dt; if (idle > 22 && ham.mode !== 'away' && ham.mode !== 'flee' && !os.rush) { idle = -12; const h = gags.hint(); if (h) ham.say(pick(['이것만은 절대 하지 마세요. ', '제일 무서운 건 이거예요. ', '설마 이건 안 하실 거죠? ']) + `“${h}”`, true); }
     ham.hop = Math.max(0, (ham.hop || 0) - dt * 2.4); out.position.set(ham.x, -ham.y + 15 + Math.sin(ham.hop * Math.PI) * 50, 30); const dir = ham.mode === 'flee' ? 1 : ham.mode === 'repair' ? (job ? Math.sign(job.x - ham.x) : 0) : Math.sign(ham.tx - ham.x); out.rotation.y += ((run ? dir * 1.1 : -.25) - out.rotation.y) * .2; poseHamster(out, t, run, talk);
     if (sayT > 0) { sayT -= dt; if (shown < text.length) { shown = Math.min(text.length, shown + dt * 28); if (text[shown | 0]?.trim()) sfx.blip(620 + (text.charCodeAt(shown | 0) % 9) * 45); el.textContent = text.slice(0, Math.ceil(shown)); } const [x, y] = ham.pos(), w = el.offsetWidth / 2, X = clamp(x + S.ox, S.ox + w + 4, S.ox + S.W - w - 4); el.style.left = X + 'px'; el.style.top = Math.max(el.offsetHeight + 12, y + S.oy - 14) + 'px'; el.style.setProperty('--tail', clamp(x + S.ox - X, -w + 24, w - 24) + 'px'); if (sayT <= 0) el.hidden = true; }
   },
