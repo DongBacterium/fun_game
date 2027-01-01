@@ -62,3 +62,5 @@ h1 span{display:block}h1 span+span{color:var(--y);margin-left:.5em}
 #mPic{height:min(50vh,112vw);width:auto;box-shadow:0 9px 0 rgba(0,0,0,.35);transform:rotate(-1deg)}#mForm{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;width:min(420px,100%);color:#fff;text-align:right}
 input{font:18px Jua,sans-serif;color:var(--ink);background:var(--w);border:4px solid var(--ink);border-radius:12px;padding:7px 12px;min-height:46px;width:100%;user-select:text;-webkit-user-select:text}input:focus-visible{outline:4px solid var(--y)}
 @media(orientation:landscape) and (min-width:700px){#maker{display:grid;grid-template-columns:auto minmax(0,420px);align-content:center;justify-content:center;column-gap:34px}#mPic{height:min(88vh,48vw);grid-row:1/6}}
+/* 태블릿처럼 넓적한 세로 화면: 버튼을 오른쪽 아래로 비켜 자막을 가리지 않는다 */
+@media(orientation:portrait) and (min-aspect-ratio:5/8){#pad{left:auto;right:22px;bottom:14px}#pad div{width:210px;padding:9px}#pad b{font-size:21px}#pad span{display:none}}
