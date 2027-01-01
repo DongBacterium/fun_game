@@ -143,7 +143,7 @@ function tickBeat(dt) {
 }
 function placeBubble(pos) {
   if (bub.hidden) return; v2.copy(pos); v2.y += .25; v2.project(cam); const x = (v2.x + 1) / 2 * W, y = (1 - v2.y) / 2 * H, w = bub.offsetWidth, h = bub.offsetHeight;
-  const l = Math.max(8, Math.min(W - w - 8, x - w / 2)), t = Math.max(W > H ? 84 : 158, y - h - 24); bub.style.transform = `translate(${l}px,${t}px)`; bub.style.setProperty('--tail', Math.max(26, Math.min(w - 30, x - l)) + 'px');
+  const l = Math.max(8, Math.min(W - w - 8, x - w / 2)), t = Math.max(W > H ? (H < 500 ? 78 : 84) : 158, y - h - 24); bub.style.transform = `translate(${l}px,${t}px)`; bub.style.setProperty('--tail', Math.max(26, Math.min(w - 30, x - l)) + 'px');
 }
 
 // ───── 진행 ─────
@@ -308,11 +308,11 @@ click('vSave', () => $('vc').toBlob(async b => { const f = new File([b], `bungee
 // ───── 카메라와 매 프레임 ─────
 const cp = new T.Vector3(-2, 2, 6), ct = new T.Vector3(0, 1, 0), wp = new T.Vector3(), wt = new T.Vector3();
 function camera(dt, snap) {
-  const j = S.j, port = W / H < 1, need = port ? Math.min(1, (W / H) / .5) : 1;
+  const j = S.j, port = W / H < 1, need = (port ? Math.min(1, (W / H) / .5) : 1) / (H < 720 ? 1.2 : 1), low = H < 720 ? .16 : 0;
   let k = 7;
   if (j && j.state === 'fall') { j.center(v1); wt.set(v1.x, v1.y + (port ? -.5 : 0), 0); wp.set(v1.x - 1.2, v1.y + 1.3, port ? 8 / need : 7.2); k = 11; if (S.photo) { wp.z -= 2; } wt.y += j.vy * .07; wp.y += j.vy * .03; }
-  else if (S.mode === 'title') { port ? (wt.set(-.15, 1.62, 0), wp.set(-2.3, 2, 8.1 / need)) : (wt.set(-1.5, 1.05, 0), wp.set(-3.4, 1.5, 5.4)); }
-  else { const c = S.sigAt ? 1 : 0; port ? (wt.set(.05, 1.02, 0), wp.set(-2.2, 1.55, 6.3 / need)) : (wt.set(.1, 1.25, 0), wp.set(-2, 1.6, 5.6)); if (c) k = 20; }
+  else if (S.mode === 'title') { port ? (wt.set(-.15, 1.62 + low * 3, 0), wp.set(-2.3, 2, 8.1 / need)) : (wt.set(-1.5, 1.05, 0), wp.set(-3.4, 1.5, 5.4)); }
+  else { const c = S.sigAt ? 1 : 0; port ? (wt.set(.05, 1.02 + low, 0), wp.set(-2.2, 1.55, 6.3 / need)) : (wt.set(.1, 1.25 + (H < 500 ? .2 : 0), 0), wp.set(-2, 1.6, H < 500 ? 6.9 : 5.6)); if (c) k = 20; }
   const s = snap ? 1 : 1 - Math.exp(-dt * k); cp.lerp(wp, s); ct.lerp(wt, s); cam.position.copy(cp); cam.lookAt(ct);
   if (S.shake > 0) { S.shake -= dt; const a = S.shake * .35; cam.position.x += rng.range(-a, a); cam.position.y += rng.range(-a, a); }
 }

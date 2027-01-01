@@ -172,7 +172,7 @@ export class Person {
     if (L.tongue) { const t = part(new T.CylinderGeometry(.045, .06, 1, 10), toon('#f0506a'), 1); t.geometry.translate(0, .5, 0); t.rotation.x = Math.PI / 2; t.scale.y = .01; t.visible = false; add(t, 0, hy - .2, .4); P.tongue = t; }
     if (L.pillow) { const p = part(new T.SphereGeometry(.3, 18, 12), toon('#fff')); p.scale.set(1.2, .75, .45); this.arms[0].hand.add(at(p, .1, 0, .1)); P.pillow = p; }
     if (L.phone) { const p = part(new T.BoxGeometry(.17, .32, .03), toon('#23202b'), 1); this.arms[1].hand.add(at(p, 0, -.08, .08)); P.phone = p; }
-    if (L.ring) { const p = new T.Group(); const t = part(new T.TorusGeometry(.1, .025, 8, 20), toon('#ffcf33'), 1); p.add(t, at(part(new T.OctahedronGeometry(.07), toon('#8fe8ff'), 1), 0, .15, 0)); this.arms[1].hand.add(at(p, 0, -.05, .14)); P.ring = p; }
+    if (L.ring) { const p = new T.Group(); const t = part(new T.TorusGeometry(.1, .025, 8, 20), toon('#ffcf33'), 1); p.add(t, at(part(new T.OctahedronGeometry(.07), toon('#8fe8ff'), 1), 0, .15, 0)); this.arms[0].hand.add(at(p, 0, -.05, .14)); P.ring = p; }
     root.traverse(o => { if (o.isMesh && !o.userData.ink) o.castShadow = true; });
     this.mood = 'nervous'; this.pose = 'idle'; this.mouth = 0; this.t = Math.random() * 9; this.shake = 1; this.fall = 0; this.fadeV = 1;
     this.a = { lx: 0, lz: .25, rx: 0, rz: .25, ll: 0, rl: 0, hx: 0, hz: 0 };

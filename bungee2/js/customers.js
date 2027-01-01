@@ -97,7 +97,7 @@ export const CUSTOMERS = [
     sig: [{ t: '네!', phone: 1 }],
     bait: [{ t: '네가 누군데?', phone: 1 }, { t: '네이버에 물어봐', phone: 1 }, { t: '네모난 반지 싫어', phone: 1 }, { t: '네 명이서 만나자고?', phone: 1 }, { t: '내일 얘기해', phone: 1 }, { t: '넷플릭스 보는 중', phone: 1 }, { t: '냉면 먹을래?', phone: 1 }],
     idle: ['나랑 결혼해 줄래?', '듣고 있어?', '사랑해!', '여기 경치 좋다?', '제발…'],
-    voice: 170, look: { skin: '#f1c4a0', hair: 'side', hairC: '#4a2f22', top: '#f6f2ea', bottom: '#f6f2ea', shoes: '#e7d9c0', bow: '#d5392c', ring: 1, flower: 1 },
+    voice: 170, look: { skin: '#f1c4a0', hair: 'side', hairC: '#4a2f22', top: '#f6f2ea', bottom: '#f6f2ea', shoes: '#e7d9c0', bow: '#d5392c', ring: 1, phone: 1 },
     gag: { name: '반지 이륙', part: 'ring', at: .95 },
     rev: { good: ['청첩장 보낼게요. 꼭 오세요!', '인생에서 제일 높은 순간이었어요.'], early: ['아직 대답 못 들었다고요!', '대답 대신 비명만 들려줬어요.'], late: ['통화료가 결혼식 값이에요.'] },
   },
