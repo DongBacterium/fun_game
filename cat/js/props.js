@@ -26,7 +26,7 @@ const Props = (() => {
 })();
 
 // 무대 등록소. 새 스테이지는 scenes/ 에 파일 하나 만들고 Scenes.add({...}) 하면 끝.
-const Scenes = { list: [], add(s) { this.list.push({ obs() { }, cat: null, idle: null, ...s }); }, get(id) { return this.list.find(s => s.id === id); } };
+const Scenes = { list: [], add(s) { this.list.push({ obs() { }, cat: null, idle: null, gap: [2, 3], look: [1, 2], ...s }); }, get(id) { return this.list.find(s => s.id === id); } };
 /* 무대 형식
   id, title, verb(하는 짓), goal(게이지 이름), who(목격자), intro
   time   : 쉬지 않고 눌렀을 때 완료까지 걸리는 초
@@ -37,6 +37,7 @@ const Scenes = { list: [], add(s) { this.list.push({ obs() { }, cat: null, idle:
   chance : 기회 이벤트 문구 (잠깐 아무도 안 보고 속도가 두 배)
   ono    : 사고 칠 때 튀어나오는 의성어들,  onoAt : 그 위치 [x, y]
   tip    : 시작 카드에 적는 요령
+  quiz   : 있으면 타이밍 무대가 된다. [{q: 질문, a: 대답}]  (how: 시작 카드 두 칸)
   signal : 예고 소리 함수 이름과 간격
   ask/ok/no : 목격자 대사 (추궁 / 납득 / 현행범)
   why    : [{a: 핑계 선택지, r: 목격자 반응, h: 신문 제목, s: 부제, q: 인용}] 세 개
