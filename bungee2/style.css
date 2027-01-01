@@ -1,0 +1,62 @@
+@font-face{font-family:"Black Han Sans";src:url(./fonts/bhs.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Do Hyeon";src:url(./fonts/dh.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Black Han Sans";src:url(./fonts/bhs-latin.woff2) format("woff2");font-display:block;unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:"Do Hyeon";src:url(./fonts/dh-latin.woff2) format("woff2");font-display:block;unicode-range:U+0-FF,U+2000-206F}
+:root{--y:#ffc800;--k:#1d1712;--r:#e2321f;--p:#fff8e6;--safe:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px);--tape:repeating-linear-gradient(-45deg,var(--y) 0 16px,var(--k) 16px 32px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#2f9fd6;color:var(--k);font:19px/1.35 "Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;word-break:keep-all}
+h1,h2,b,.big,#act,#bubble{font-family:"Black Han Sans","Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.ic{width:46px;height:46px;border-radius:50%;background:var(--k);display:grid;place-items:center;flex:none}
+.ic svg{width:25px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#snd{position:fixed;right:12px;top:calc(12px + var(--top));z-index:30}#snd.off .w{display:none}#snd.off{opacity:.7}
+#hud{position:fixed;left:12px;right:68px;top:calc(12px + var(--top));display:flex;align-items:center;gap:10px;z-index:5}
+#where{background:var(--k);color:#fff;border-radius:23px;height:46px;line-height:46px;padding:0 16px;white-space:nowrap}
+#lives{display:flex;gap:4px;margin-left:auto}
+#lives i{width:25px;height:32px;background:var(--p);border:3px solid var(--k);border-radius:3px;position:relative}
+#lives i.x{background:var(--r);transform:rotate(-8deg)}#lives i.x::after{content:"!";position:absolute;inset:0;color:#fff;font:400 20px/27px "Black Han Sans";text-align:center}
+#order{position:fixed;top:calc(68px + var(--top));left:50%;transform:translateX(-50%);z-index:4;background:var(--y);border:4px solid var(--k);border-radius:8px;padding:5px 16px 8px;text-align:center;max-width:calc(100vw - 24px);width:max-content}
+#order small{font-size:16px;display:block}#order p{font-size:20px;line-height:1.15}#order b{font-size:34px;color:var(--r);vertical-align:-3px}
+#bubble{position:fixed;left:0;top:0;z-index:4;background:#fff;border:5px solid var(--k);border-radius:26px;padding:10px 20px 12px;font-size:clamp(34px,9.500vw,58px);line-height:1.08;text-align:center;max-width:min(92vw,620px);width:max-content;pointer-events:none}
+#bubble i{position:absolute;bottom:-25px;left:var(--tail,50%);width:28px;height:26px;margin-left:-14px;background:var(--k);clip-path:polygon(0 0,100% 0,35% 100%)}
+#bubble i::after{content:"";position:absolute;left:6px;right:6px;top:-6px;height:20px;background:#fff;clip-path:polygon(0 0,100% 0,35% 100%)}
+#bubble.pop{animation:pop .16s}#bubble.phone{background:#d8f6ff;border-style:dashed}#bubble.emo{font-size:84px;padding:4px 20px}
+#bubble.bar{min-width:230px}#bubble.bar span{background:linear-gradient(90deg,#7dffb0 var(--v),#dfe6e8 var(--v));display:block;border-radius:10px;padding:4px 12px}
+@keyframes pop{0%{scale:.82}60%{scale:1.06}}
+#toast{position:fixed;left:50%;bottom:calc(150px + var(--safe));transform:translateX(-50%);z-index:6;background:var(--k);color:#fff;border-radius:24px;padding:9px 20px;width:max-content;max-width:92vw;text-align:center}
+#act{position:fixed;left:50%;bottom:calc(22px + var(--safe));width:min(330px,84vw);height:104px;margin-left:calc(min(330px,84vw)/-2);border:5px solid var(--k);border-radius:20px;background:var(--y);font-size:54px;z-index:5;box-shadow:0 9px 0 var(--k);letter-spacing:.04em}
+#act.wait{background:#d9d2c0;color:#6c6353;font-size:34px}#act.cam{background:#fff}#act.down,#act:active{translate:0 7px;box-shadow:0 2px 0 var(--k)}#act.now{background:var(--r);color:#fff;animation:now .22s infinite alternate}@keyframes now{to{scale:1.06}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}#flash.on{animation:fl .45s}@keyframes fl{0%{opacity:1}}
+#speed{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 46%,#fff0 0 5deg,#fffb 5.300deg 5.800deg,#fff0 6deg 13deg);mask:radial-gradient(circle at 50% 46%,#0000 45%,#000 85%);-webkit-mask:radial-gradient(circle at 50% 46%,#0000 45%,#000 85%)}
+.screen{position:fixed;inset:0;z-index:10;padding:calc(20px + var(--top)) 18px calc(22px + var(--safe))}
+.dim{background:#1d1712aa;display:grid;place-items:center;z-index:20}.solid{background:var(--y);z-index:20;overflow:auto;touch-action:pan-y}
+.big{background:var(--y);border:5px solid var(--k);border-radius:18px;font-size:34px;min-height:74px;padding:6px 28px;box-shadow:0 7px 0 var(--k)}.big:active{translate:0 5px;box-shadow:0 2px 0 var(--k)}
+#title{display:flex;flex-direction:column;pointer-events:none}#title button{pointer-events:auto}
+#title h1{font-size:min(25vw,15.500vh,150px);line-height:.94;color:var(--y);-webkit-text-stroke:.16em var(--k);paint-order:stroke fill;letter-spacing:-.01em}
+#title h1 span{display:block;width:max-content}#title h1 span:nth-child(3){color:#fff}
+.sub{margin-top:14px;background:var(--k);color:#fff;width:max-content;max-width:100%;padding:9px 14px;border-radius:8px}
+#title nav{margin-top:auto;display:grid;gap:14px;width:min(430px,100%)}#title nav .big{font-size:46px;min-height:92px;background:var(--r);color:#fff}
+#title nav div{display:grid;grid-template-columns:1fr 1fr;gap:10px}#title nav div button{background:var(--p);border:4px solid var(--k);border-radius:14px;min-height:58px;font-size:22px}#title nav div button:disabled{opacity:.65}em{font-style:normal;color:var(--r)}
+.paper{background:var(--p);border:5px solid var(--k);border-radius:10px;padding:30px 22px 22px;width:min(400px,100%);max-height:100%;overflow:auto;position:relative;display:grid;gap:10px;animation:drop .25s}
+.paper::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:var(--tape)}@keyframes drop{0%{translate:0 -40px;rotate:-3deg}}
+.paper small{font-size:20px}.paper h2{font-size:42px;line-height:1.05}.paper p{font-size:22px}.sign{text-align:right;color:var(--r)}.paper .big{margin-top:8px}
+.ghost{min-height:48px;text-decoration:underline;text-underline-offset:4px}.light{color:#fff}
+#report{display:grid;place-content:center;justify-items:center;z-index:8;background:#1d171266}
+.slip{background:#fff;padding:12px 12px 18px;width:min(340px,86vw);position:relative;rotate:-2deg;animation:drop .22s;box-shadow:0 10px 0 #0005}
+#shot{aspect-ratio:1;background:#2f9fd6 center/cover;position:relative;max-height:42vh;width:100%}#shot:empty{display:block}#shot b{position:absolute;left:8px;bottom:8px;background:var(--y);border:3px solid var(--k);font-size:25px;padding:2px 11px}
+.slip .body{padding:12px 6px 0}.slip h2{font-size:32px;line-height:1.1}.slip p{font-size:20px}#stars{font-size:27px;line-height:1;color:#f0a400;letter-spacing:2px}#rTime{color:#756a5b}
+#stampMark{position:absolute;right:-10px;top:-14px;border:6px solid var(--r);color:var(--r);font:400 38px/1 "Black Han Sans";padding:9px 12px;border-radius:8px;rotate:-14deg;animation:st .18s .18s backwards;background:#fffc}#stampMark:empty{display:none}@keyframes st{0%{scale:3;opacity:0}}
+.next{color:#fff;margin-top:26px;font-size:22px}
+#sBody{font-size:22px;display:grid;gap:4px}#sBody b{font-size:58px;line-height:1;color:var(--r)}#sPics,#cPics{display:flex;gap:6px;flex-wrap:wrap}#sPics img{width:76px;border:4px solid #fff;box-shadow:0 2px 6px #0005}
+#album header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-right:0;position:relative;z-index:31}#album h2{font-size:40px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px;max-width:1100px;margin:auto}
+#grid button{background:#fff;padding:8px 8px 10px;text-align:left;line-height:1.15;font-size:18px}#grid button:nth-child(odd){rotate:-1.200deg}#grid button span{display:block;color:#756a5b;font-size:16px}#grid .ph{aspect-ratio:1;background:#1d1712 center/cover;margin-bottom:8px;display:grid;place-items:center;color:var(--y);font:400 58px "Black Han Sans"}
+#viewer>div{display:grid;justify-items:center;gap:12px}#vc{width:min(86vw,calc((100vh - 190px)*.837),440px);height:auto}#viewer p{display:flex;gap:18px;align-items:center}
+#credits{display:grid;place-items:end center;text-align:center;color:#fff;background:linear-gradient(#0000 20%,#1d1712dd)}#credits>div{display:grid;gap:12px;width:min(430px,100%)}#credits h2{font-size:84px;line-height:1;color:var(--y)}#cPics{justify-content:center}#cPics img{width:54px;border:3px solid #fff}#credits .big{color:var(--k)}
+@media(min-aspect-ratio:1/1){#title nav{width:390px}#report .slip{display:grid;grid-template-columns:min(44vh,300px) 1fr;width:min(660px,90vw);gap:10px}.slip.nopic{grid-template-columns:1fr!important;width:400px!important}#act{height:84px;bottom:18px;box-shadow:0 6px 0 var(--k)}#order{top:12px}#bubble{font-size:clamp(30px,7vh,58px)}#toast{bottom:122px}}
+@media(max-height:520px){#title h1{font-size:19vh}#title nav .big{min-height:58px;font-size:32px}#title nav div button{min-height:46px}.sub{margin-top:6px;padding:5px 10px}.paper{gap:4px;padding-top:24px}#act{height:62px;font-size:36px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+@media(min-aspect-ratio:1/1){#credits{place-items:center end;padding-right:7vw;background:linear-gradient(90deg,#0000 35%,#1d1712dd)}}

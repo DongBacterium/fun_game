@@ -1,0 +1,17 @@
+{
+  "name": "아직 밀지 마세요!",
+  "short_name": "아직 밀지 마",
+  "description": "번지점프장 신입이 되어, 손님이 말한 그 순간에만 미는 게임",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#ffc800",
+  "theme_color": "#e2321f",
+  "icons": [
+    { "src": "./icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
