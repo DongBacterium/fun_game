@@ -95,9 +95,11 @@ export function makeFood(key) {
       }; mats.set(o.material, m);
     } o.material = mats.get(o.material);
   }
-  const ghost = body.clone(true), gm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false });
+  const ghost = body.clone(true), gm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, depthTest: false });
   const drop = []; ghost.traverse(o => { if (o.isMesh) { if (o.material === eyeW || o.material === eyeB || o.material === mouthM) drop.push(o); o.material = gm; o.castShadow = o.receiveShadow = false; o.renderOrder = 5; } }); drop.forEach(o => o.removeFromParent());
-  const g2 = new T.Group(); g2.add(ghost); g2.mat = gm;
+  const g2 = new T.Group(), rimM = new T.MeshBasicMaterial({ color: 0x1b1030, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false, side: T.BackSide });
+  // 밝은 상 위에서도 보이게 어두운 테두리. 스텐실 없이 살짝 부풀린 뒷면만 그린다
+  const rim = ghost.clone(true); rim.traverse(o => { if (o.isMesh) { o.material = rimM; o.renderOrder = 4.5; } }); const rc = new T.Group(); rc.add(rim); rc.scale.set(1.1, 1.07, 1.1); rc.position.y = -0.08; g2.add(rc, ghost); g2.mat = gm;
   return { root, body, face, eyes, mouth, arms, U, ghost: g2, update() { root.updateMatrixWorld(true); U.inv.value.copy(body.matrixWorld).invert(); } };
 }
 
@@ -135,7 +137,7 @@ export function makeBowl(sauce) {
   const top = new T.Mesh(new T.CircleGeometry(R * 0.985, 48), new T.MeshStandardMaterial({ color: sauce.color, roughness: 0.1, transparent: true, opacity: 0.85 })); top.rotation.x = -Math.PI / 2; top.renderOrder = 2; top.receiveShadow = true; g.add(at(top, 0, SURF, 0));
   const light = new T.Color(sauce.color).getHSL({}).l > 0.6, name = label(sauce.name, { bg: '#fff', fg: '#222', h: 0.95 }); g.add(at(name, 0, 0.75, R + 0.6)); name.material.depthTest = false;
   const mk = new T.Group(); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, d = new T.Mesh(new T.BoxGeometry(0.34, 0.1, 0.06), new T.MeshBasicMaterial({ color: light ? 0xff2b5e : 0xffffff, depthTest: false, transparent: true })); d.rotation.y = -a + Math.PI / 2; d.renderOrder = 7; if (Math.sin(a) > -0.1) mk.add(at(d, Math.cos(a) * R * 0.98, 0, Math.sin(a) * R * 0.98)); } g.add(mk);
-  const arrow = new T.Mesh(new T.ConeGeometry(0.5, 0.9, 4), new T.MeshBasicMaterial({ color: 0xffffff })); arrow.rotation.x = Math.PI; g.add(arrow);
+  const arrow = new T.Mesh(new T.ConeGeometry(0.62, 1.05, 4), new T.MeshBasicMaterial({ color: 0xff2b5e })); arrow.rotation.x = Math.PI; g.add(arrow);
   return { g, mk, arrow, top, ripple: 0 };
 }
 

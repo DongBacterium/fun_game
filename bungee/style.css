@@ -22,7 +22,7 @@ body[data-screen=play] #hud{display:block}
 #ticket{position:absolute;left:12px;top:calc(var(--t) + 12px);background:#fff;border-radius:6px 6px 14px 14px;padding:10px 14px 12px;box-shadow:0 4px 0 #0002;max-width:54vw}
 #ticket b{display:block;font-weight:400;font-size:15px;opacity:.75}
 #ticket div{display:flex;align-items:center;gap:8px;font-size:20px;line-height:1.35}
-#ticket div.done{opacity:.35;text-decoration:line-through}#ticket div.next{opacity:.5}
+#ticket div.done{display:none}#ticket div.next{opacity:.5}
 #ticket i{width:16px;height:26px;border:2px solid var(--ink);border-radius:5px;flex:none;background:linear-gradient(to top,var(--c) var(--p),#fff 0)}
 #right{position:absolute;right:12px;top:calc(var(--t) + 66px);display:grid;justify-items:end;gap:6px;color:#fff;font-size:20px;text-shadow:0 2px 3px #0008}
 #strands{display:flex;gap:6px}#strands i{width:9px;height:30px;border-radius:6px;background:var(--n,#ffd75e);box-shadow:0 0 0 2px #0005}#strands i.off{opacity:.22}
@@ -33,7 +33,7 @@ body[data-screen=play] #hud{display:block}
 #bubble.on{transform:translate(-50%,0) scale(1)}
 body[data-screen=title] #bubble{top:auto;bottom:var(--say,50vh)}
 @media(min-aspect-ratio:11/10){body[data-screen=title] #bubble{left:74%;bottom:12vh;max-width:40vw}}
-#pop{position:fixed;left:0;right:0;top:36%;text-align:center;font:400 clamp(44px,13vw,92px)/1 'Black Han Sans',Jua,sans-serif;color:#fff;-webkit-text-stroke:.08em var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
+#pop{position:fixed;left:0;right:0;top:42%;text-align:center;font:400 clamp(44px,13vw,92px)/1 'Black Han Sans',Jua,sans-serif;color:#fff;-webkit-text-stroke:.08em var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
 #pop.on{animation:pop .9s both}@keyframes pop{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 #speed{position:fixed;inset:-20%;pointer-events:none;opacity:0;background:repeating-conic-gradient(#fff0 0 5deg,#fff9 5.4deg 5.8deg,#fff0 6.2deg 11deg);-webkit-mask:radial-gradient(#0000 42%,#000 72%);mask:radial-gradient(#0000 42%,#000 72%)}
 body[data-screen=result] #result{display:flex}
