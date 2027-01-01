@@ -9,7 +9,7 @@ const Game = (() => {
 
   let mode = 'title', sc = Scenes.list[0], idx = 0, S, run, down = false, W = 0, H = 0, dpr = 1, last = 0, clock = 0, endless = null, V = { l: -380, r: 380, t: 0, b: 1040, s: 1 };
   const newS = () => ({ state: 'away', k: 0, t: 0, open: 0, hold: 0, pop: 1, face: 'neutral', caught: 0 });
-  const newRun = () => ({ p: 0, lives: 3, dur: 2.2, el: 0, pat: 1, gone: 0, perfect: 0, caughtN: 0, looks: 0, rel: -9, held: 0, say: null, cap: null, shake: 0, floats: [], sfx: 0, sig: 0, idle: 0, started: false, revived: false, asked: false, replied: false, dbl: false, zoom: 0 });
+  const newRun = () => ({ p: 0, lives: 3, dur: 2.2, el: 0, pat: 1, gone: 0, perfect: 0, caughtN: 0, looks: 0, luck: 0, think: null, held: 0, say: null, cap: null, shake: 0, floats: [], sfx: 0, sig: 0, idle: 0, started: false, revived: false, asked: false, replied: false, dbl: false, zoom: 0 });
   S = newS(); run = newRun();
 
   // ── 화면 전환 ──
@@ -20,24 +20,28 @@ const Game = (() => {
   function load(i) {
     idx = i; sc = Scenes.list[i]; const keep = endless ? run.lives : 3, rev = endless && run.revived; S = newS(); run = newRun(); run.lives = keep; run.revived = rev; down = false;
     run.dur = rnd(...sc.gap) * .8 + .6; $('iNo').textContent = endless ? `무한 발뺌 ${endless.n + 1}번째` : `사건 ${i + 1}`; $('iTitle').textContent = sc.title; $('iText').textContent = sc.intro; $('iVerb').textContent = sc.verb; $('iBlame').textContent = blameText() + '!';
-    $('iTip').textContent = endless ? '' : i === 0 ? `${sc.who}가 올 때 손을 떼세요` : i === 1 ? '안 볼 때도 있어요. 속지 마세요' : i === 2 ? '뒤돌아서는 척 다시 볼 수 있어요' : i === 3 ? '코골이 소리에 귀 기울이세요' : '';
+    $('iTip').textContent = sc.tip || '';
     $('goalName').textContent = sc.goal; $('padT').textContent = sc.verb; $('padS').textContent = `떼면 "${blameText()}"`; hud(true); Snd.music(sc.music); Snd.hush(false); show('intro');
   }
-  let hl = -1, hp = ''; function hud(force) { if (force || hl !== run.lives) { hl = run.lives; $('lives').innerHTML = [0, 1, 2].map(i => `<span class="${i < hl ? '' : 'off'}">${PAW('#ff9a3d')}</span>`).join(''); } const t = sc.fmt ? sc.fmt(run.p) : Math.floor(run.p * 100) + '%'; if (t !== hp || force) { hp = t; $('goalPct').textContent = t; $('goalBar').style.width = run.p * 100 + '%'; } $('goal').className = S.hold > 1.6 ? 'fast' : ''; $('pad').className = S.state === 'look' ? 'warn' : down ? 'on' : ''; }
+  let hl = -1, hp = '', pc = ''; function hud(force) { if (force || hl !== run.lives) { hl = run.lives; $('lives').innerHTML = [0, 1, 2].map(i => `<span class="${i < hl ? '' : 'off'}">${PAW('#ff9a3d')}</span>`).join(''); } const t = sc.fmt ? sc.fmt(run.p) : Math.floor(run.p * 100) + '%'; if (t !== hp || force) { hp = t; $('goalPct').textContent = t; $('goalBar').style.width = run.p * 100 + '%'; } $('goal').className = S.hold > 1.6 ? 'fast' : ''; const learn = idx === 0 && !endless && run.looks < 2, st = mode !== 'play' ? '' : S.state === 'look' ? 'warn' : S.chance ? 'luck' : learn && S.state === 'tell' && !run.fake && down ? 'off' : down ? 'on' : ''; if (st !== pc || force) { pc = st; $('pad').className = st; $('padT').textContent = st === 'off' ? '지금 손 떼!' : st === 'warn' && learn ? '누르지 마!' : sc.verb; } }
   const say = (txt, d = 1.3) => run.say = { txt, t: 0, d }, cap = (txt, d = 1.3, size = 78) => run.cap = { txt, t: 0, d, size }, VAR = ['고양이가 또 했어요', '이번에도 고양이가', '얘가 원래 이래요', '저는 말렸어요', '제가 봤어요. 얘예요'], float = (txt, x, y, c = '#ffd23e', size = 46) => run.floats.push({ txt, x, y, c, size, t: 0 });
 
   // ── 규칙 ──
   function enter(st, dur) { S.state = st; S.k = 0; run.el = 0; run.dur = dur; }
   const ease = () => (1 - .22 * run.p) / speed();
-  function toAway(quick) { enter('away', quick ? .42 : rnd(...sc.gap) * ease()); run.dbl = !!quick; S.face = 'neutral'; Snd.hush(false); }
+  const TH = ['또 나야?', '츄르 세 개다', '변호사 불러줘', '난 잤는데', '이 집 나간다', '증거 남긴다', '한숨만 나온다', '집사 잘못 골랐다', '나 어제 목욕했는데', '월급도 안 주면서', '녹음 중이다', '착한 내가 참는다', '이건 좀 심하다', '이모가 보고 싶다'];
+  function toAway(quick) {
+    const lucky = !quick && !run.caughtNow && sc.chance && run.looks > 0 && run.p > .2 && run.p < .85 && run.luck < (endless ? 1 : 2) && Math.random() < .38; S.chance = lucky;
+    enter('away', quick ? .42 : lucky ? 2.9 : rnd(...sc.gap) * ease()); if (lucky) { run.luck++; float(sc.chance, 0, 300, '#8dff9a', 54); run.floats[run.floats.length - 1].d = 1.8; Snd.play('chance'); }
+    if (!quick && Math.random() < .5) run.think = { txt: pick(TH), t: 0, d: 2.3 }; run.dbl = !!quick; S.face = 'neutral'; Snd.hush(false); }
   function look() {
-    enter('look', rnd(...sc.look) + .35); S.face = 'suspicious'; run.asked = run.replied = false; run.looks++; Snd.hush(true); Snd.play('door');
+    run.noisy = false;     enter('look', rnd(...sc.look) + .35); S.face = 'suspicious'; run.asked = run.replied = false; run.looks++; Snd.hush(true); Snd.play('door');
     if (!down && run.clockRel != null && clock - run.clockRel < .38 && run.held > .5) { run.perfect++; run.p = Math.min(.999, run.p + .035); float('칼발뺌!', -60, 330, '#ffd23e', 84); Snd.play('perfect'); run.shake = .25; }
   }
   function caught(why) {
-    S.face = 'angry'; S.caught = 1; S.open = 1; S.state = 'look'; run.caughtN++; run.lives--; run.shake = .7; run.cap = null; say(pick(why ? ['고양이 어디 갔어?!', '고양이 없이 혼자네?!'] : sc.no), 2); cap(pick(['아.', '그게 아니라…', '잠깐만요', '억울합니다']), 1.7, 70); Snd.hush(true); Snd.play('caught'); enter('look', 1.75); mode = 'caught'; hud(true);
+    S.chance = false; S.face = 'angry'; S.caught = 1; S.open = 1; S.state = 'look'; run.caughtN++; run.lives--; run.shake = .7; run.cap = null; say(pick(why ? ['고양이 어디 갔어?!', '고양이 없이 혼자네?!'] : sc.no), 2); cap(pick(['아.', '그게 아니라…', '잠깐만요', '억울합니다']), 1.7, 70); Snd.hush(true); Snd.play('caught'); enter('look', 1.75); mode = 'caught'; hud(true);
   }
-  function win() { show('finale'); down = false; S.hold = 0; run.p = 1; S.pop = 0; enter('look', 3.3); S.face = 'shock'; run.asked = run.replied = false; hud(true); Snd.hush(true); Snd.play('sting'); run.shake = .4; }
+  function win() { show('finale'); S.chance = false; run.floats = []; run.think = null; down = false; S.hold = 0; run.p = 1; S.pop = 0; enter('look', 3.3); S.face = 'shock'; run.asked = run.replied = false; hud(true); Snd.hush(true); Snd.play('sting'); run.shake = .4; }
   function askWhy() { S.face = 'suspicious'; run.cap = null; say(pick(['…왜 그랬대?', '고양이가? 왜?', '이유가 뭐래?']), 9); Snd.play('who'); show('why'); $('whyQ').textContent = `${sc.flip ? '집사' : '고양이'}가 왜 그랬냐면요…`; $('whyB').innerHTML = ''; sc.why.forEach((w, i) => { const b = document.createElement('button'); b.textContent = `"${w.a}"`; b.onclick = () => choose(i); $('whyB').append(b); }); }
   function choose(i) { run.why = sc.why[i]; run.whyI = i; show('finale'); S.face = 'believe'; run.cap = null; say(run.why.r, 2.2); cap(run.why.a, 1.9, 62); run.el = 0; run.dur = endless ? 1.1 : 2; Snd.play('blame', 190); run.replied = true; }
   function press() {
@@ -48,7 +52,7 @@ const Game = (() => {
   function update(dt) {
     clock += dt; S.t += dt; S.pop = Math.min(1, S.pop + dt / .16); run.shake = Math.max(0, run.shake - dt);
     const looking = S.state === 'look'; S.open = clamp(S.open + (looking ? dt / .09 : -dt / .16));
-    for (const q of ['say', 'cap']) if (run[q] && (run[q].t += dt) > run[q].d) run[q] = null; run.floats = run.floats.filter(f => (f.t += dt) < 1);
+    for (const q of ['say', 'cap', 'think']) if (run[q] && (run[q].t += dt) > run[q].d) run[q] = null; run.floats = run.floats.filter(f => (f.t += dt / (f.d || 1)) < 1);
     if (mode === 'title') { S.hold = 0; return; }
     if (mode === 'why') { S.pop = 1; if (run.say) run.say.t = Math.min(run.say.t, .5); return; }
     if (!['play', 'caught', 'finale'].includes(mode)) return;
@@ -56,18 +60,19 @@ const Game = (() => {
     if (mode === 'caught') { if (run.el > run.dur) { S.caught = 0; down = false; S.hold = 0; S.pop = 0; run.pat = 1; run.gone = 0; if (run.lives <= 0) return fail(); mode = 'play'; toAway(); } return; }
     if (mode === 'finale') {
       if (!run.asked && run.el > .25) { run.asked = true; say(sc.ask[1] || sc.ask[0], 1.3); Snd.play('who'); }
-      if (!run.replied && run.el > 1.25) { run.replied = true; cap(blameText(), 2.2, 104); Snd.play('blame', 165 * (sc.blameVoice || 1)); S.pop = 0; run.zoom = 1; }
-      if (!run.why) { if (run.el > 2.7) { snap(); endless ? choose(Math.floor(Math.random() * 3)) : askWhy(); } return; }
+      if (!run.replied && run.el > (endless ? .8 : 1.25)) { run.replied = true; cap(blameText(), 2.2, 104); Snd.play('blame', 165 * (sc.blameVoice || 1)); S.pop = 0; run.zoom = 1; }
+      if (!run.why) { if (run.el > (endless ? 2 : 2.7)) { snap(); endless ? choose(Math.floor(Math.random() * 3)) : askWhy(); } return; }
       if (run.el > run.dur) result(); return;
     }
     if (down) { // 사고 치는 중
-      S.hold += dt; const m = 1 + clamp(S.hold / 2.4) * 1.25; run.p += dt / sc.time * m * (endless ? 1.9 : 1); run.pat = clamp(run.pat + dt / 1.7);
-      if ((run.sfx -= dt) <= 0) { run.sfx = sc.every / (.75 + m * .25); Snd.play(sc.sfx); }
+      S.hold += dt; const m = 1 + clamp(S.hold / 2.4) * 1.25; run.p += dt / sc.time * m * (endless ? 1.9 : 1) * (S.chance ? 1.7 : 1); run.pat = clamp(run.pat + dt / 1.7);
+      if ((run.sfx -= dt) <= 0) { run.sfx = sc.every / (.75 + m * .25); Snd.play(sc.sfx, S.hold); }
+      if (sc.loud && S.hold > sc.loud && S.state === 'away' && !S.chance && !run.dbl) { S.k = 1; run.noisy = true; float('뿌아아앙!', 60, 560, '#d9f26a', 96); }
       if (run.p >= 1) { if (endless) { S.open = 1; } return win(); }
     } else if (!run.gone) { run.pat -= dt / (sc.pat || PAT) * (looking ? .45 : 1); if (run.pat <= 0) { run.pat = 0; run.gone = GONE; Snd.play('hiss'); float('억울이 탈주!', -40, 420, '#ff9a3d', 66); } }
     if (run.gone) { run.gone -= dt; if (run.gone <= 0) { run.gone = 0; run.pat = .7; S.pop = 0; } }
     hud(); Snd.tempo((1 + run.p * .35) * (S.hold > 1.6 ? 1.12 : 1));
-    if (S.state === 'away') { if (sc.idle && (run.idle -= dt) <= 0) { run.idle = sc.idle[1]; Snd.play(sc.idle[0]); } if (S.k >= 1) { enter('tell', run.dbl ? .5 : rnd(...sc.tell) * ease()); run.sig = 0; run.fake = !run.dbl && run.looks > 0 && Math.random() < sc.fake; if (!sc.idle) float(run.fake && sc.fakeText ? sc.fakeText : sc.tellText, 40, 250, '#fff', 50); else float(sc.tellText, 40, 250, '#fff', 44); if (run.fake && sc.fakeText) Snd.play('bell'); } }
+    if (S.state === 'away') { if (sc.idle && (run.idle -= dt) <= 0) { run.idle = sc.idle[1]; Snd.play(sc.idle[0]); } if (S.k >= 1) { enter('tell', run.dbl ? .5 : rnd(...sc.tell) * ease()); run.sig = 0; if (run.noisy) { run.dur = .75; S.hold = 0; } S.chance = false; run.fake = !run.noisy && !run.dbl && run.looks > 0 && Math.random() < sc.fake; if (!sc.idle) float(run.fake && sc.fakeText ? sc.fakeText : sc.tellText, 40, 250, '#fff', 50); else float(sc.tellText, 40, 250, '#fff', 44); if (run.fake && sc.fakeText) Snd.play('bell'); } }
     else if (S.state === 'tell') { if (sc.signal[0] && !(run.fake && sc.fakeText) && (run.sig -= dt) <= 0) { run.sig = sc.signal[1]; Snd.play(sc.signal[0]); } if (S.k >= 1) { if (run.fake) { float(pick(['…아니네', '휴', '속았다']), 40, 300, '#fff', 46); toAway(); } else look(); } }
     else if (looking) {
       if (down && run.el > .14) return caught(); if (run.gone && run.el > .14) return caught(true);
@@ -90,8 +95,8 @@ const Game = (() => {
   }
   const EXC = ['방금 건 고양이가 눌렀어요', '렉이었어요. 고양이가 공유기 밟음', '손이 아니라 꼬리였어요', '제 폰인데 고양이가 했어요'];
   function fail() { Snd.hush(false); show('fail'); $('fH').textContent = endless ? `${endless.n}건 발뺌!` : '현행범 체포'; $('fP').textContent = endless ? `최고 기록 ${save.best}건` : run.revived ? '"또 고양이 탓이면 진짜 화낸다"' : `"${sc.who} 앞에서 고양이 탓은 세 번까지"`; $('bRevive').hidden = run.revived; $('bRevive').textContent = `"${pick(EXC)}"`; }
-  function ending() { show('ending'); Snd.music('title'); $('roll').innerHTML = `<b>그 후</b>억울이는 대통령 표창을 받았다.\n노벨 평화상 후보에도 올랐다.\n\n김집사는 아직도\n"제가 안 했어요"라고 말한다.\n\n아무도 믿지 않는다.\n\n<b>만든 이</b>기획  고양이\n그림  고양이\n음악  고양이\n목소리  고양이\n\n<b>오타와 버그</b>고양이가 했어요\n\n<b>특별 출연</b>김집사, 엄마, 누나\n박만복 부장 (모발 12가닥)\n외계인 (삐)\n\n<b>다치지 않은 것</b>고양이 전원\n\n<b>다친 것</b>케이크, 달, 적금\n\n<b>고마워요</b>츄르 사러 갑니다`; const r = $('roll'); r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; }
-  const shareText = () => endless ? `고양이가 ${save.best}건 했어요` : `[억울일보] ${run.why ? run.why.h : sc.why[0].h}\n제가 안 그랬어요. 고양이가 했어요.`;
+  function ending() { show('ending'); Snd.music('title'); $('roll').innerHTML = `<b>그 후</b>억울이는 대통령 표창을 받았다.\n노벨 평화상 후보에도 올랐다.\n\n김집사는 아직도\n"제가 안 했어요"라고 말한다.\n\n아무도 믿지 않는다.\n\n<b>만든 이</b>기획  고양이\n그림  고양이\n음악  고양이\n목소리  고양이\n\n<b>오타와 버그</b>고양이가 했어요\n\n<b>특별 출연</b>김집사, 엄마, 누나\n엘리베이터 승객 세 분\n국왕 폐하\n박만복 부장 (모발 12가닥)\n외계인 (삐)\n\n<b>다치지 않은 것</b>고양이 전원\n\n<b>다친 것</b>케이크, 달, 적금\n\n<b>고마워요</b>츄르 사러 갑니다`; const r = $('roll'); r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; }
+  const shareText = () => endless ? `고양이가 ${save.best}건 했어요\nhttps://dongbacterium.github.io/fun_game/cat/` : `[억울일보] ${run.why ? run.why.h : sc.why[0].h}\n제가 안 그랬어요. 고양이가 했어요.\nhttps://dongbacterium.github.io/fun_game/cat/`;
 
   // ── 그리기 ──
   function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; const land = W > H, top = land ? 70 : 0, h = land ? 940 : 1040, s = Math.min(W / 760, H / h); V.s = s; V.ox = W / 2; V.oy = (H - h * s) * (land ? 1 : .42) - top * s; V.l = -W / 2 / s; V.r = W / 2 / s; V.t = -V.oy / s; V.b = (H - V.oy) / s; }
@@ -112,7 +117,9 @@ const Game = (() => {
     const g = I.g; if (S.caught) { g.globalAlpha = .18; I.flat(V.l, V.t, V.r - V.l, V.b - V.t, '#ff0000'); g.globalAlpha = 1; }
     if (mode === 'play' && !run.gone && !act && !sc.flip | 0 && run.pat < .98) { const x = -330, y = 690; I.rect(x - 19, y - 130, 38, 190, 16, '#fff'); const h = 176 * run.pat; I.rect(x - 12, y + 53 - h, 24, h, 10, run.pat < .3 ? '#e83b3b' : '#ff9a3d', 0); I.text('인내심', x + 6, y + 88, 28, '#fff', { stroke: I.INK, sw: 8 }); }
     if (S.state === 'tell' && mode === 'play' && Math.floor(S.t * 10) % 2) I.text('!', -330, 250, 150, '#e83b3b', { stroke: '#fff', sw: 18 });
-    for (const f of run.floats) { const k = f.t, e = Math.min(1, k * 8); g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; I.text(f.txt, f.x, f.y - k * 40, f.size * (1.5 - .5 * e), f.c, { stroke: I.INK, sw: 13, rot: -.05 }); g.globalAlpha = 1; }
+    if (run.think && act && sc.cat && !run.gone && mode === 'play') { const q = run.think, e = Math.min(1, q.t * 7), w = Math.max(150, q.txt.length * 25 + 40), x = sc.cat[0] + 34; g.globalAlpha = Math.min(1, (q.d - q.t) * 4); I.oval(x - 6, sc.cat[1] - 252, 8, 7, '#fff', 4); I.oval(x + 4, sc.cat[1] - 272, 12, 10, '#fff', 4); I.at(Math.max(x + 20, -366 + w / 2), sc.cat[1] - 316, () => { I.rect(-w / 2, -28, w, 54, 26, '#fff', 5); I.text(q.txt, 0, 1, 27); }, { s: .5 + .5 * e }); g.globalAlpha = 1; }
+    if (S.chance && mode === 'play') { g.globalAlpha = .5 + .3 * Math.sin(S.t * 18); g.lineWidth = 22; g.strokeStyle = '#57e06a'; g.strokeRect(V.l + 8, V.t + 8, V.r - V.l - 16, V.b - V.t - 16); g.globalAlpha = 1; }
+    for (const f of run.floats) { const k = f.t, e = Math.min(1, k * 8); g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; I.text(f.txt, f.x, f.y - k * 40, Math.min(f.size, 700 / (f.txt.length * .8)) * (1.5 - .5 * e), f.c, { stroke: I.INK, sw: 13, rot: -.05 }); g.globalAlpha = 1; }
     if (run.say) { const e = Math.min(1, run.say.t * 9); const land = W > H, yy = land ? V.t + 66 / V.s + 84 : 128, L = sc.bx ? -1 : 1; Props.bubble(L * (land ? -110 : 30), yy, run.say.txt, { tx: L * 120, dx: L * (land ? 60 : 20), size: fit(run.say.txt, 46, 620), s: .6 + .4 * e + Math.sin(e * 3.14) * .12 }); }
     if (run.cap) { const e = Math.min(1, run.cap.t * 9), sz = fit(run.cap.txt, run.cap.size, 720); I.text(run.cap.txt, 0, Math.min(V.b - 70, 985), sz * (1.7 - .7 * e), '#fff', { stroke: I.INK, sw: sz * .24, font: "'Black Han Sans'" }); }
   }

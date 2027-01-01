@@ -10,6 +10,7 @@
   Scenes.add({
     id: 'reverse', title: '억울이의 차례', verb: '다 떨어뜨리기', goal: '떨어뜨린 물건', who: '엄마', intro: '9년을 참았다. 이번엔 내 차례다.', color: '#ffd23e', music: 'sneak', flip: true,
     time: 19, gap: [1.19, 2.55], tell: [.65, .9], look: [1.2, 2.1], fake: .35, dbl: .35, sfx: 'crash', every: .62, signal: ['step', .26], tellText: '저벅저벅',
+    chance: '엄마 드라마 시작! 지금이다!', tip: '이번엔 당신이 고양이예요',
     ask: ['이거 누가 그랬어?!', '집 꼴이 이게 뭐야?!'], ok: ['우리 억울이 놀랐지?', '김집사! 너 몇 살이야!', '그럼 그렇지, 김집사.', '억울이가 그랬을 리 없지', '넌 저녁 없다, 김집사.'], no: ['…억울아?!'],
     blameText: '집사가 했어요', blameVoice: 1.75,
     why: [

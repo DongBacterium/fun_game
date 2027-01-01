@@ -53,6 +53,9 @@ const Snd = (() => {
     ufo: () => { const t = ac.currentTime; for (let i = 0; i < 4; i++) tone(500, t + i * .12, .1, { to: 900, type: 'sine', v: .2 }); },
     paper: () => noise(ac.currentTime, .22, { f: 2400, to: 5000, q: .6, v: .2 }),
     bell: () => { const t = ac.currentTime; tone(988, t, .35, { type: 'sine', v: .3 }); tone(784, t + .25, .5, { type: 'sine', v: .3 }); },
+    fart: (h = 0) => { const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), b = ac.createBiquadFilter(), f = 75 + Math.random() * 30 + h * 16; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (.7 + Math.random() * .5), t + .28); l.frequency.value = 26 + Math.random() * 14; lg.gain.value = 26; l.connect(lg); lg.connect(o.frequency); b.type = 'lowpass'; b.frequency.value = 420 + h * 220; b.Q.value = 4; o.connect(b); b.connect(env(.4 + Math.min(.5, h * .16), t, .015, .3)); o.start(t); l.start(t); o.stop(t + .36); l.stop(t + .36); },
+    trumpet: () => { const t = ac.currentTime;[523, 523, 784].forEach((f, i) => tone(f, t + i * .11, i === 2 ? .25 : .08, { type: 'sawtooth', v: .1 })); },
+    chance: () => { const t = ac.currentTime;[659, 784, 988, 1319].forEach((f, i) => tone(f, t + i * .05, .14, { type: 'square', v: .08 })); },
     siren: () => tone(600, ac.currentTime, .5, { to: 950, type: 'triangle', v: .2 }),
   };
   // 까치발 걷는 듯한 피치카토 배경음악

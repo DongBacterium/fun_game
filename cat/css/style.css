@@ -46,7 +46,7 @@ h1 span{display:block}h1 span+span{color:var(--y);margin-left:.5em}
 #pad{position:fixed;left:0;right:0;bottom:calc(3.5vh + var(--sb));display:flex;justify-content:center;pointer-events:none;z-index:2}
 #pad div{background:var(--r);color:#fff;border:5px solid var(--ink);border-radius:30px;box-shadow:0 14px 0 #8e1a1f,0 14px 0 5px var(--ink);width:min(300px,74vw);padding:14px 10px;text-align:center;transition:transform .05s,box-shadow .05s,background .1s;margin-bottom:14px}
 #pad b{display:block;font-weight:400;font-size:28px;line-height:1.1}#pad span{font-size:16px;opacity:.95}
-#pad.on div{transform:translateY(11px);box-shadow:0 3px 0 #8e1a1f,0 3px 0 5px var(--ink);background:#ff6a3d}#pad.warn div{background:#8b8794}
+#pad.on div{transform:translateY(11px);box-shadow:0 3px 0 #8e1a1f,0 3px 0 5px var(--ink);background:#ff6a3d}#pad.warn div{background:#8b8794}#pad.off div{background:#2f6bd8;animation:p .12s infinite alternate}#pad.luck div{background:#1f9d4d}
 @media(orientation:landscape){#pad{left:auto;right:22px;bottom:18px}#pad div{width:230px;padding:9px}#pad b{font-size:22px}}
 @media(orientation:landscape) and (max-width:1000px){#pad{display:none}}
 #why{position:fixed;left:0;right:0;bottom:calc(3vh + var(--sb));display:grid;gap:10px;justify-items:center;padding:0 16px;z-index:4}
