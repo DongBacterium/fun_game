@@ -35,19 +35,19 @@ const Game = (() => {
     enter('away', quick ? .42 : lucky ? 2.9 : rnd(...sc.gap) * ease()); if (lucky) { run.luck++; float(sc.chance, 0, 300, '#8dff9a', 54); run.floats[run.floats.length - 1].d = 1.8; Snd.play('chance'); }
     if (!quick && Math.random() < .5) run.think = { txt: pick(TH), t: 0, d: 2.3 }; run.dbl = !!quick; S.face = 'neutral'; Snd.hush(false); }
   function look() {
-    run.noisy = false;     enter('look', rnd(...sc.look) + .35); S.face = 'suspicious'; run.asked = run.replied = false; run.looks++; Snd.hush(true); Snd.play('door');
+    run.noisy = false; run.luckySub = false;     enter('look', rnd(...sc.look) + .35); S.face = 'suspicious'; run.asked = run.replied = false; run.looks++; Snd.hush(true); Snd.play('door');
     if (!down && run.clockRel != null && clock - run.clockRel < .38 && run.held > .5) { run.perfect++; run.p = Math.min(.999, run.p + .035); float('칼발뺌!', -60, 330, '#ffd23e', 84); Snd.play('perfect'); run.shake = .25; }
   }
   function caught(why) {
-    S.chance = false; S.face = 'angry'; S.caught = 1; S.open = 1; S.state = 'look'; run.caughtN++; run.lives--; run.shake = .7; run.cap = null; say(pick(why ? ['고양이 어디 갔어?!', '고양이 없이 혼자네?!'] : sc.no), 2); cap(pick(['아.', '그게 아니라…', '잠깐만요', '억울합니다']), 1.7, 70); Snd.hush(true); Snd.play('caught'); enter('look', 1.75); mode = 'caught'; hud(true);
+    S.chance = false; S.face = 'angry'; S.caught = 1; S.open = 1; S.state = 'look'; run.caughtN++; run.lives--; run.shake = .7; run.cap = null; say(why ? sc.flip ? '집사는 어디 갔어?!' : `그건 ${run.sub}${run.sub === '베개' ? '잖아' : run.sub === '식빵' ? '이잖아' : '잖아'}!!` : pick(sc.no), 2); cap(pick(['아.', '그게 아니라…', '잠깐만요', '억울합니다']), 1.7, 70); Snd.hush(true); Snd.play('caught'); enter('look', 1.75); mode = 'caught'; hud(true);
   }
-  function win() { show('finale'); S.chance = false; run.floats = []; run.think = null; down = false; S.hold = 0; run.p = 1; S.pop = 0; enter('look', 3.3); S.face = 'shock'; run.asked = run.replied = false; hud(true); Snd.hush(true); Snd.play('sting'); run.shake = .4; }
+  function win() { show('finale'); run.gone = 0; S.chance = false; run.floats = []; run.think = null; down = false; S.hold = 0; run.p = 1; S.pop = 0; enter('look', 3.3); S.face = 'shock'; run.asked = run.replied = false; hud(true); Snd.hush(true); Snd.play('sting'); run.shake = .4; }
   function askWhy() { S.face = 'suspicious'; run.cap = null; say(pick(['…왜 그랬대?', '고양이가? 왜?', '이유가 뭐래?']), 9); Snd.play('who'); show('why'); $('whyQ').textContent = `${sc.flip ? '집사' : '고양이'}가 왜 그랬냐면요…`; $('whyB').innerHTML = ''; sc.why.forEach((w, i) => { const b = document.createElement('button'); b.textContent = `"${w.a}"`; b.onclick = () => choose(i); $('whyB').append(b); }); }
-  function choose(i) { run.why = sc.why[i]; run.whyI = i; show('finale'); S.face = 'believe'; run.cap = null; say(run.why.r, 2.2); cap(run.why.a, 1.9, 62); run.el = 0; run.dur = endless ? 1.1 : 2; Snd.play('blame', 190); run.replied = true; }
+  function choose(i) { run.why = sc.why[i]; run.whyI = i; show('finale'); S.face = 'believe'; run.cap = null; say(run.why.r, 2.2); cap(run.why.a, 1.9, 62); run.el = 0; run.dur = endless ? 1.1 : 2; if (endless || !Snd.tts(run.why.a, { pitch: sc.flip ? 1.9 : 1, rate: 1.15 })) Snd.play('blame', 190); run.replied = true; run.gone = 0; }
   function press() {
     Snd.init(); if (mode === 'intro') { show('play'); run.started = true; } if (mode !== 'play') return; down = true; run.held = 0;
   }
-  function release() { if (!down) return; down = false; if (sc.chunk) run.p = Math.floor(run.p * sc.chunk + 1e-6) / sc.chunk; if (mode !== 'play') return; S.pop = 0; run.held = S.hold; S.hold = 0; run.clockRel = clock; if (!run.gone) Snd.play('pop'); }
+  function release() { if (!down) return; down = false; if (sc.chunk) run.p = Math.floor(run.p * sc.chunk + 1e-6) / sc.chunk; if (mode !== 'play') return; S.pop = 0; run.held = S.hold; S.hold = 0; run.clockRel = clock; Snd.play('pop'); const r = run.looks > 1 ? Math.random() : 0; Chars.cf = r < .5 ? null : r < .7 ? 'dead' : r < .87 ? 'smug' : 'shock'; Chars.hf = r > .3 && r < .6 ? 'limp' : null; }
 
   function update(dt) {
     clock += dt; S.t += dt; S.pop = Math.min(1, S.pop + dt / .16); run.shake = Math.max(0, run.shake - dt);
@@ -60,7 +60,7 @@ const Game = (() => {
     if (mode === 'caught') { if (run.el > run.dur) { S.caught = 0; down = false; S.hold = 0; S.pop = 0; run.pat = 1; run.gone = 0; if (run.lives <= 0) return fail(); mode = 'play'; toAway(); } return; }
     if (mode === 'finale') {
       if (!run.asked && run.el > .25) { run.asked = true; say(sc.ask[1] || sc.ask[0], 1.3); Snd.play('who'); }
-      if (!run.replied && run.el > (endless ? .8 : 1.25)) { run.replied = true; cap(blameText(), 2.2, 104); Snd.play('blame', 165 * (sc.blameVoice || 1)); S.pop = 0; run.zoom = 1; }
+      if (!run.replied && run.el > (endless ? .8 : 1.25)) { run.replied = true; Chars.cf = Chars.hf = null; cap(blameText(), 2.2, 104); if (endless || !Snd.tts(blameText(), { pitch: sc.flip ? 1.9 : 1 })) Snd.play('blame', 165 * (sc.blameVoice || 1)); S.pop = 0; run.zoom = 1; }
       if (!run.why) { if (run.el > (endless ? 2 : 2.7)) { snap(); endless ? choose(Math.floor(Math.random() * 3)) : askWhy(); } return; }
       if (run.el > run.dur) result(); return;
     }
@@ -69,17 +69,17 @@ const Game = (() => {
       if ((run.sfx -= dt) <= 0) { run.sfx = sc.every / (.75 + m * .25); Snd.play(sc.sfx, S.hold); }
       if (sc.loud && S.hold > sc.loud && S.state === 'away' && !S.chance && !run.dbl) { S.k = 1; run.noisy = true; float('뿌아아앙!', 60, 560, '#d9f26a', 96); }
       if (run.p >= 1) { if (endless) { S.open = 1; } return win(); }
-    } else if (!run.gone) { run.pat -= dt / (sc.pat || PAT) * (looking ? .45 : 1); if (run.pat <= 0) { run.pat = 0; run.gone = GONE; Snd.play('hiss'); float('억울이 탈주!', -40, 420, '#ff9a3d', 66); } }
-    if (run.gone) { run.gone -= dt; if (run.gone <= 0) { run.gone = 0; run.pat = .7; S.pop = 0; } }
+    } else if (!run.gone) { run.pat -= dt / (sc.pat || PAT) * (looking ? .45 : 1); if (run.pat <= 0) { run.pat = 0; run.gone = GONE; run.sub = pick(['무', '베개', '식빵']); S.pop = 0; Snd.play('hiss'); float(sc.flip ? '김집사 탈주!' : '억울이 탈주!', -40, 420, '#ff9a3d', 66); } }
+    if (run.gone && !(looking && !sc.flip)) { run.gone -= dt; if (run.gone <= 0) { run.gone = 0; run.pat = .7; S.pop = 0; } }
     hud(); Snd.tempo((1 + run.p * .35) * (S.hold > 1.6 ? 1.12 : 1));
     if (S.state === 'away') { if (sc.idle && (run.idle -= dt) <= 0) { run.idle = sc.idle[1]; Snd.play(sc.idle[0]); } if (S.k >= 1) { enter('tell', run.dbl ? .5 : rnd(...sc.tell) * ease()); run.sig = 0; if (run.noisy) { run.dur = .75; S.hold = 0; } S.chance = false; run.fake = !run.noisy && !run.dbl && run.looks > 0 && Math.random() < sc.fake; if (!sc.idle) float(run.fake && sc.fakeText ? sc.fakeText : sc.tellText, 40, 250, '#fff', 50); else float(sc.tellText, 40, 250, '#fff', 44); if (run.fake && sc.fakeText) Snd.play('bell'); } }
     else if (S.state === 'tell') { if (sc.signal[0] && !(run.fake && sc.fakeText) && (run.sig -= dt) <= 0) { run.sig = sc.signal[1]; Snd.play(sc.signal[0]); } if (S.k >= 1) { if (run.fake) { float(pick(['…아니네', '휴', '속았다']), 40, 300, '#fff', 46); toAway(); } else look(); } }
     else if (looking) {
-      if (down && run.el > .14) return caught(); if (run.gone && run.el > .14) return caught(true);
+      if (down && run.el > .14) return caught(); if (run.gone && (sc.flip ? run.el > .14 : run.el > 1.05 && !run.luckySub)) { if (!sc.flip && Math.random() < .5) { run.luckySub = true; say(`…고양이가 ${{ 무: '하얘졌네', 베개: '푹신해졌네', 식빵: '노릇노릇하네' }[run.sub]}`, 1.3); } else return caught(true); }
       if (!run.asked && run.el > .1) { run.asked = true; say(pick(sc.ask), .95); Snd.play('who'); }
-      if (!run.replied && run.el > .55) { run.replied = true; cap(!sc.flip && run.looks > 2 && Math.random() < .35 ? pick(VAR) : blameText(), 1.25); Snd.play('blame', 165 * (sc.blameVoice || 1)); }
+      if (!run.replied && run.el > .55) { run.replied = true; cap(run.gone ? '고양이가… 했어요?' : !sc.flip && run.looks > 2 && Math.random() < .35 ? pick(VAR) : blameText(), 1.25); Snd.play('blame', 165 * (sc.blameVoice || 1)); }
       if (run.el > run.dur - .3) S.face = 'believe';
-      if (S.k >= 1) { say(pick(sc.ok), 1.35); Snd.play('phew'); toAway(Math.random() < sc.dbl && !run.dbl && run.looks > 1); }
+      if (S.k >= 1) { if (!run.luckySub) say(pick(sc.ok), 1.35); Snd.play('phew'); toAway(Math.random() < sc.dbl && !run.dbl && run.looks > 1); }
     }
   }
 
@@ -99,16 +99,16 @@ const Game = (() => {
   const shareText = () => endless ? `고양이가 ${save.best}건 했어요\nhttps://dongbacterium.github.io/fun_game/cat/` : `[억울일보] ${run.why ? run.why.h : sc.why[0].h}\n제가 안 그랬어요. 고양이가 했어요.\nhttps://dongbacterium.github.io/fun_game/cat/`;
 
   // ── 그리기 ──
-  function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; const land = W > H, top = land ? 70 : 0, h = land ? 940 : 1040, s = Math.min(W / 760, H / h); V.s = s; V.ox = W / 2; V.oy = (H - h * s) * (land ? 1 : .42) - top * s; V.l = -W / 2 / s; V.r = W / 2 / s; V.t = -V.oy / s; V.b = (H - V.oy) / s; }
+  function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; const land = W > H, top = land ? 70 : 0, h = land ? 940 : 1040, s = Math.min(W / 760, H / h); V.s = s; V.ox = W / 2; V.oy = (H - h * s) * (land ? 1 : H - h * s < 260 ? .2 : .42) - top * s; V.l = -W / 2 / s; V.r = W / 2 / s; V.t = -V.oy / s; V.b = (H - V.oy) / s; }
   function draw(_, clean) {
     const g = ctx; I.begin(g, clock); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.save(); g.translate(V.ox, V.oy); g.scale(V.s, V.s);
     if (run.shake > 0 && !clean) g.translate(Math.sin(clock * 90) * run.shake * 22, Math.cos(clock * 77) * run.shake * 16);
     if (mode === 'title') titleArt(); else {
       const z = mode === 'finale' && run.replied ? 1 + Math.min(.12, (run.el - 1.25) * .5) : 1; if (z > 1 && !clean) { g.translate(-80, 560); g.scale(z, z); g.translate(80, -560); }
-      sc.back(V, S, run.p); sc.obs(S, run.p); const act = (down || run.gone > 0 || S.caught || !run.started) && mode !== 'finale' || (mode === 'finale' && !run.replied && false);
+      sc.back(V, S, run.p); sc.obs(S, run.p); const act = (down || (run.gone > 0 && sc.flip) || S.caught || !run.started) && mode !== 'finale' || (mode === 'finale' && !run.replied && false);
       if (act && sc.cat && !run.gone) I.at(sc.cat[0], sc.cat[1] - 0, () => 0);
-      Chars.force = S.caught ? 'shock' : null; if (act) sc.act(run.p, S); else sc.hide(run.p, S); Chars.force = null;
-      sc.front(V, S, run.p); if (act && sc.cat && !run.gone) Chars.catSit(sc.cat[0] + 14, sc.cat[1], { t: S.t, s: .9, face: S.caught ? 'smug' : S.hold > 2 ? 'shock' : 'dead', look: [1, -.3] });
+      Chars.force = S.caught ? 'shock' : null; Chars.sub = run.gone > 0 ? run.sub : null; if (act) sc.act(run.p, S); else sc.hide(run.p, S); Chars.force = null;
+      Chars.sub = null; sc.front(V, S, run.p); if (act && sc.cat && !run.gone) Chars.catSit(sc.cat[0] + 14, sc.cat[1], { t: S.t, s: .9, face: S.caught ? 'smug' : S.hold > 2 ? 'shock' : 'dead', look: [1, -.3] });
       if (!clean) overlay(act);
     }
     g.restore();

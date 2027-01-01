@@ -131,15 +131,25 @@ const Chars = (() => {
     }, { s: o.s || 1 });
   }
 
+  // 고양이가 도망가면 급한 대로 집어 드는 것들. 종이 귀와 매직으로 그린 얼굴이 붙어 있다
+  function decoy(x, y, kind, pop = 1) {
+    I.at(x, y - 20, () => {
+      const K = I.INK, ears = (w, h) => { for (const s of [-1, 1]) I.poly([[s * w, h], [s * (w + 6), h - 52], [s * (w - 38), h - 20]], CAT); }, mug = h => { for (const s of [-1, 1]) { I.oval(s * 24, h, 5, 7, K, 0); I.line([[s * 40, h + 20], [s * 78, h + 14]], K, 4); I.line([[s * 40, h + 28], [s * 76, h + 32]], K, 4); } I.line([[-16, h + 30], [-8, h + 22], [0, h + 16], [8, h + 22], [16, h + 30]], K, 5); };
+      if (kind === '무') { for (const k of [-34, -12, 14, 36]) I.limb([[k * .3 + 40, -58], [k * .6 + 74, -92], [k * 1.3 + 112, -104 - k * .3]], 15, '#4fb36a'); I.blob([[-62, -50], [0, -78], [62, -50], [70, 50], [44, 170], [0, 250], [-44, 170], [-70, 50]], '#fff'); I.blob([[-62, -50], [0, -78], [62, -50], [60, -22], [0, -8], [-60, -22]], '#b9e39a', 0); ears(58, -44); mug(-26); }
+      if (kind === '베개') { I.blob([[-96, -84], [0, -66], [96, -84], [84, 60], [98, 200], [0, 182], [-98, 200], [-84, 60]], '#d8e6ff'); for (const k of [-50, 0, 50]) I.line([[k, -62], [k * 1.04, 176]], '#9fbdf0', 7); ears(70, -66); mug(-26); }
+      if (kind === '식빵') { I.blob([[-92, -30], [-70, -84], [0, -92], [70, -84], [92, -30], [76, 0], [80, 170], [-80, 170], [-76, 0]], '#c9813c'); I.blob([[-72, -30], [-54, -66], [0, -72], [54, -66], [72, -30], [60, 4], [62, 152], [-62, 152], [-60, 4]], '#ffe7b8', 4); ears(66, -66); mug(-26); }
+    }, { s: 1.08, rot: Math.sin(Math.min(1, pop) * 3.14) * .12 });
+  }
+
   // 이 게임의 전부: 고양이를 번쩍 들어 올리고 그 뒤에 숨는 포즈
   function blame(x, y, o = {}) {
     const k = o.pop ?? 1, st = 1 + (1 - k) * -.35 + Math.sin(Math.min(1, k) * Math.PI) * .25, cy = y + 74 + (1 - Math.min(1, k)) * 110, t = o.t;
-    person(x, y, { shirt: o.shirt, hood: o.hood, hair: o.hair || 'messy', hc: o.hc, face: o.face || 'innocent', look: o.hlook || [sin(t * 1.7) > 0 ? .9 : -.9, -.5], t, wear: o.hwear, torso: o.torso, hy: -14, tilt: -.05 });
+    person(x, y, { shirt: o.shirt, hood: o.hood, hair: o.hair || 'messy', hc: o.hc, face: o.face || api.hf || 'innocent', look: o.hlook || [sin(t * 1.7) > 0 ? .9 : -.9, -.5], t, wear: o.hwear, torso: o.torso, hy: -14, tilt: -.05 });
     const sh = o.shirt || '#ffd23e', S = o.cs || 1.12;
     I.limb([[x - 80, y + 46], [x - 122, y + 108], [x - 62, cy + 20]], 36, sh); I.limb([[x + 80, y + 46], [x + 122, y + 108], [x + 62, cy + 20]], 36, sh);
-    catHeld(x, cy, { t, s: S, stretch: st, face: o.cface || 'uk', prop: o.prop, pawR: o.pawR, pawL: o.pawL, wear: o.cwear, body: o.body, look: o.clook });
+    if (api.sub) decoy(x, cy, api.sub, k); else catHeld(x, cy, { t, s: S, stretch: st, face: o.cface || api.cf || 'uk', prop: o.prop, pawR: o.pawR, pawL: o.pawL, wear: o.cwear, body: o.body, look: o.clook });
     for (const s of [-1, 1]) I.at(x + s * 55, cy + 22, () => { I.blob([[-s * 20, -18], [s * 16, -20], [s * 22, 12], [-s * 4, 24], [-s * 26, 14]], SK, 6); I.line([[-s * 22, -4], [-s * 6, -2]], I.INK, 4); I.line([[-s * 24, 6], [-s * 8, 8]], I.INK, 4); });
   }
-  const api = { person, face, catHeld, catSit, catHead, blame, arm, SK, CAT, CAT2, CREAM, force: null };
+  const api = { person, face, catHeld, catSit, catHead, blame, arm, SK, CAT, CAT2, CREAM, force: null, sub: null, cf: null, hf: null, decoy };
   return api;
 })();

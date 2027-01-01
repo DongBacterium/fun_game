@@ -15,7 +15,7 @@ const Snd = (() => {
   };
   // 포먼트 합성: 모음 공명 주파수로 "고양이가 했어요"를 무표정하게 말한다
   const V = { o: [430, 830, 2500], ya: [760, 1350, 2600], i: [300, 2250, 3000], a: [780, 1300, 2600], e: [520, 1900, 2600], eo: [580, 1000, 2550], yo: [430, 950, 2500], u: [330, 800, 2400], ng: [280, 900, 2200] };
-  function say(syl, { p = 150, sp = .135, v = .5 } = {}) {
+  function say(syl, { p = 150, sp = .135, v = .95 } = {}) {
     if (!ac) return; let t = ac.currentTime + .02; const o = ac.createOscillator(), sum = ac.createGain(); o.type = 'sawtooth'; sum.gain.value = v;
     const end = t + syl.length * sp + .1, fs = [0, 1, 2].map(i => { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.Q.value = [6, 10, 12][i]; k.gain.value = [1, .7, .28][i]; o.connect(b); b.connect(k); k.connect(sum); return b; });
     const e = ac.createGain(); e.gain.value = 0; sum.connect(e); e.connect(out);
@@ -38,7 +38,7 @@ const Snd = (() => {
     win: () => { const t = ac.currentTime;[523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * .11, .25, { type: 'square', v: .1 })); },
     stamp: () => { const t = ac.currentTime; tone(110, t, .2, { to: 40, type: 'sine', v: 1 }); noise(t, .08, { f: 800, v: .5 }); },
     pop: () => tone(500, ac.currentTime, .08, { to: 900, v: .2 }),
-    munch: () => { const t = ac.currentTime; noise(t, .06, { f: 1700, q: 2, v: .35 }); noise(t + .09, .05, { f: 1100, q: 2, v: .25 }); },
+    munch: () => { const t = ac.currentTime; noise(t, .06, { f: 1700, q: 1.4, v: .6 }); noise(t + .09, .05, { f: 1100, q: 1.4, v: .45 }); },
     key: () => noise(ac.currentTime, .025, { f: 2600 + Math.random() * 900, q: 3, v: .35 }),
     hit: () => { const t = ac.currentTime; noise(t, .12, { f: 600, v: .45 }); tone(220, t, .12, { to: 90, type: 'square', v: .1 }); },
     pluck: () => tone(700 + Math.random() * 300, ac.currentTime, .09, { to: 1500, type: 'sine', v: .35 }),
@@ -46,15 +46,15 @@ const Snd = (() => {
     draw: () => noise(ac.currentTime, .11, { f: 3800, to: 2200, q: 4, v: .25 }),
     cash: () => { const t = ac.currentTime; tone(1320, t, .1, { type: 'square', v: .07 }); tone(1760, t + .07, .2, { type: 'square', v: .07 }); },
     crash: () => { const t = ac.currentTime; noise(t, .3, { f: 5000, q: .5, v: .35 });[2100, 3300, 2700].forEach((f, i) => tone(f, t + i * .03, .2, { type: 'sine', v: .1 })); },
-    snore: () => noise(ac.currentTime, .6, { f: 190, to: 110, q: 3, v: 1 }),
-    chalk: () => { const t = ac.currentTime; for (let i = 0; i < 2; i++) noise(t + i * .1, .05, { f: 2900, q: 5, v: .2 }); },
+    snore: () => { const t = ac.currentTime; noise(t, .75, { f: 240, to: 130, q: 1.6, v: 2.6 }); tone(62, t, .6, { type: 'sawtooth', to: 48, v: .12, a: .15 }); },
+    chalk: () => { const t = ac.currentTime; for (let i = 0; i < 2; i++) noise(t + i * .1, .05, { f: 2900, q: 3, v: .6 }); },
     gavel: () => { const t = ac.currentTime;[0, .2].forEach(d => { tone(420, t + d, .09, { to: 180, type: 'square', v: .3 }); noise(t + d, .05, { f: 1200, v: .5 }); }); },
     ping: () => { const t = ac.currentTime; tone(880, t, .12, { v: .2 }); tone(1175, t + .09, .2, { v: .2 }); },
     ufo: () => { const t = ac.currentTime; for (let i = 0; i < 4; i++) tone(500, t + i * .12, .1, { to: 900, type: 'sine', v: .2 }); },
     paper: () => noise(ac.currentTime, .22, { f: 2400, to: 5000, q: .6, v: .2 }),
     bell: () => { const t = ac.currentTime; tone(988, t, .35, { type: 'sine', v: .3 }); tone(784, t + .25, .5, { type: 'sine', v: .3 }); },
-    fart: (h = 0) => { const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), b = ac.createBiquadFilter(), f = 75 + Math.random() * 30 + h * 16; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (.7 + Math.random() * .5), t + .28); l.frequency.value = 26 + Math.random() * 14; lg.gain.value = 26; l.connect(lg); lg.connect(o.frequency); b.type = 'lowpass'; b.frequency.value = 420 + h * 220; b.Q.value = 4; o.connect(b); b.connect(env(.4 + Math.min(.5, h * .16), t, .015, .3)); o.start(t); l.start(t); o.stop(t + .36); l.stop(t + .36); },
-    trumpet: () => { const t = ac.currentTime;[523, 523, 784].forEach((f, i) => tone(f, t + i * .11, i === 2 ? .25 : .08, { type: 'sawtooth', v: .1 })); },
+    fart: (h = 0) => { const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), b = ac.createBiquadFilter(), f = 75 + Math.random() * 30 + h * 16; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (.7 + Math.random() * .5), t + .28); l.frequency.value = 26 + Math.random() * 14; lg.gain.value = 26; l.connect(lg); lg.connect(o.frequency); b.type = 'lowpass'; b.frequency.value = 420 + h * 220; b.Q.value = 4; o.connect(b); b.connect(env(.3 + Math.min(.35, h * .12), t, .015, .3)); o.start(t); l.start(t); o.stop(t + .36); l.stop(t + .36); },
+    trumpet: () => { const t = ac.currentTime;[523, 523, 784].forEach((f, i) => tone(f, t + i * .11, i === 2 ? .25 : .08, { type: 'sawtooth', v: .17 })); },
     chance: () => { const t = ac.currentTime;[659, 784, 988, 1319].forEach((f, i) => tone(f, t + i * .05, .14, { type: 'square', v: .08 })); },
     siren: () => tone(600, ac.currentTime, .5, { to: 950, type: 'triangle', v: .2 }),
   };
@@ -70,8 +70,11 @@ const Snd = (() => {
     if (!ac || !song || ac.state !== 'running') return; const s = SONGS[song]; if (next < ac.currentTime) next = ac.currentTime + .05;
     while (next < ac.currentTime + .15) { const b = s.b[step % s.b.length], m = s.m[step % s.m.length]; if (b) tone(hz(b), next, .16, { v: .5, dst: mus }); if (m) tone(hz(m), next, .12, { type: 'square', v: .07, dst: mus }); if (step % 4 === 2) noise(next, .03, { f: 7000, v: .09, dst: mus }); step++; next += 60 / (s.bpm * tempo) / 2; }
   };
+  // 기기에 한국어 음성이 있으면 진짜 기계 목소리로 읽는다. 없으면 합성음.
+  let vo = null; const voices = () => { try { vo = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)) || null; } catch (e) { } }; try { voices(); speechSynthesis.onvoiceschanged = voices; } catch (e) { }
+  const tts = (txt, { pitch = 1, rate = 1.05 } = {}) => { if (muted || !vo) return false; try { const u = new SpeechSynthesisUtterance(txt); u.voice = vo; u.lang = vo.lang; u.pitch = pitch; u.rate = rate; speechSynthesis.cancel(); speechSynthesis.speak(u); return true; } catch (e) { return false; } };
   return {
-    init, play: (k, ...a) => { if (ac && !muted && ac.state === 'running') try { fx[k](...a); } catch (e) { console.warn(k, e); } },
+    tts, init, play: (k, ...a) => { if (ac && !muted && ac.state === 'running') try { fx[k](...a); } catch (e) { console.warn(k, e); } },
     music: n => { if (song !== n) { song = n; step = 0; } if (!timer) timer = setInterval(tick, 40); }, tempo: v => tempo = v,
     hush: v => { if (ac) mus.gain.setTargetAtTime(v ? 0.0001 : .5, ac.currentTime, v ? .01 : .15); },
     mute: v => { muted = v; if (ac) out.gain.value = v ? 0 : .8; }, get muted() { return muted; },
