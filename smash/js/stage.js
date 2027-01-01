@@ -118,7 +118,7 @@ export function initStage() {
 }
 export function resizeStage() {
   const r = $('#screen').getBoundingClientRect(); Object.assign(S, { W: r.width, H: r.height, ox: r.left, oy: r.top, vw: innerWidth, vh: innerHeight });
-  const pr = Math.min(devicePixelRatio || 1, 1.5); renderer.setPixelRatio(pr); renderer.setSize(S.vw, S.vh, false);
+  const pr = Math.min(devicePixelRatio || 1, 1.5) * (S.low ? .66 : 1); renderer.setPixelRatio(pr); renderer.setSize(S.vw, S.vh, false);
   points.material.uniforms.d.value = fitCamera(camera, S.vw, S.vh, S.vw / 2 - S.ox, S.vh / 2 - S.oy); points.material.uniforms.px.value = pr;
 }
 export function stepStage(dt) { stepParts(dt); stepShards(dt); }
