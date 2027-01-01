@@ -1,0 +1,57 @@
+:root{--ink:#1d1a24;--y:#ffd23e;--r:#e83b3b;--w:#fffdf6;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--y);color:var(--ink);font:18px/1.45 Jua,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none;word-break:keep-all}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+button{font:inherit;color:var(--ink);background:var(--w);border:4px solid var(--ink);border-radius:16px;padding:8px 18px;min-height:48px;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .06s,box-shadow .06s}
+button:active{transform:translateY(5px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible{outline:4px solid #2f6bd8;outline-offset:3px}
+.big{background:var(--y);font-size:27px;padding:12px 30px;min-height:64px;border-radius:20px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.small button{font-size:16px;min-height:44px;padding:5px 14px;border-width:3px;box-shadow:0 4px 0 var(--ink)}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(14px + var(--st)) 16px calc(18px + var(--sb));text-align:center;z-index:5}
+h1,h2,h3,p{margin:0}
+#title{justify-content:space-between;pointer-events:none}#title button{pointer-events:auto}
+h1{font:400 clamp(54px,min(20vw,14vh),136px)/.92 'Black Han Sans',Jua,sans-serif;color:var(--w);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;margin-top:min(3vh,30px);transform:rotate(-3deg)}
+h1 span{display:block}h1 span+span{color:var(--y);margin-left:.5em}
+.foot{display:flex;flex-direction:column;gap:14px;align-items:center}
+@media(orientation:landscape) and (min-width:700px){h1 span{display:inline}h1 span+span{margin-left:.2em}h1{font-size:min(11vw,18vh)}}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(10px + var(--st)) 12px 0;z-index:3;pointer-events:none;max-width:760px;margin:auto}
+#lives{display:flex;gap:2px}#lives svg{width:30px;height:30px}#lives .off{opacity:.25;filter:grayscale(1)}
+#goal{flex:1;display:grid;grid-template-columns:1fr auto;gap:1px 10px;color:var(--w);font-size:18px;text-align:left;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;line-height:1.2}
+#goalName{white-space:nowrap;overflow:hidden}#goal i{grid-column:1/3;height:20px;border:4px solid var(--ink);border-radius:12px;background:var(--w);overflow:hidden}#goal u{display:block;height:100%;width:0;background:var(--r)}
+#goal.fast u{background:#ff8a00}
+#bPause{pointer-events:auto;width:48px;height:48px;padding:6px;border-radius:14px;flex:none}svg{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#bPause svg{display:block}
+.card{background:var(--w);border:5px solid var(--ink);border-radius:24px;padding:20px 22px;width:min(440px,100%);box-shadow:0 9px 0 var(--ink);display:grid;gap:10px}
+.card h2{font:400 clamp(32px,8.6vw,42px)/1.1 'Black Han Sans',Jua}.card p{font-size:20px}.card small{font-size:17px;color:#8a5a00}.card em{font-style:normal;color:var(--r);font-size:17px}
+.card em:empty{display:none}.card.red{background:var(--r);color:var(--w)}.card.red h2{font-size:50px}
+#intro{pointer-events:none;justify-content:center;background:rgba(29,26,36,.42)}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.how div{border:3px solid var(--ink);border-radius:14px;padding:9px 6px;background:var(--y)}.how div+div{background:#ffb37a}.how b{display:block;font-size:16px;font-weight:400}.how span{font-size:20px;line-height:1.2;display:block}
+.press{font-weight:400;font-size:29px;color:var(--w);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;animation:p .7s infinite alternate}@keyframes p{to{transform:scale(1.08)}}
+#list,#result,#fail,#pause{background:rgba(29,26,36,.62)}#result,#list{overflow:auto;touch-action:pan-y;justify-content:safe center}
+.sheet{background:var(--w);border:5px solid var(--ink);border-radius:22px;padding:18px;width:min(640px,100%);max-height:100%;overflow:auto;touch-action:pan-y;display:grid;gap:14px}.sheet h2{font:400 34px 'Black Han Sans',Jua}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}#grid button{display:grid;gap:3px;align-content:center;padding:10px 6px;min-height:92px;line-height:1.15;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;font-size:18px}#grid button:disabled{filter:grayscale(1) brightness(.75);cursor:not-allowed}
+.paws{display:flex;justify-content:center;gap:4px}.paws svg{width:24px;height:24px}.paws .off{opacity:.25}
+.paper{background:#f6efdd;border:4px solid var(--ink);width:min(470px,100%);padding:12px 18px 14px;transform:rotate(-1.2deg);box-shadow:0 12px 0 rgba(0,0,0,.35);display:grid;gap:7px;animation:spin .55s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes spin{from{transform:rotate(-560deg) scale(.05)}}
+.paper header{display:flex;justify-content:space-between;align-items:end;border-bottom:5px double var(--ink);padding-bottom:4px;font-size:14px}.paper header b{font:800 25px 'Nanum Myeongjo',serif}
+.paper h2{font:800 clamp(25px,7.2vw,33px)/1.18 'Nanum Myeongjo',serif;letter-spacing:-.04em}.paper h3{font:800 17px/1.3 'Nanum Myeongjo',serif;color:#4a4436}.paper canvas{width:100%;border:3px solid var(--ink);filter:grayscale(.85) contrast(1.1);display:block}.paper p{font-size:16px;color:#4a4436}
+#rStars{display:flex;justify-content:space-around;font-size:14px;line-height:1.2}#rStars svg{width:44px;height:44px}#rStars .off{opacity:.3}
+@media(max-height:620px){.paper{grid-template-columns:1fr 1fr;width:min(820px,100%);column-gap:16px}.paper header{grid-column:1/3}.paper canvas{grid-column:1;grid-row:2/6}.scr{gap:9px}.big{min-height:52px;font-size:22px;padding:6px 24px}.card p{font-size:17px}.card{padding:12px 18px;gap:6px}}
+#fail .big{font-size:22px;max-width:100%}
+#ending{background:var(--ink);color:var(--w)}.roll{flex:1;overflow:hidden;width:min(520px,100%);position:relative}#roll{animation:roll 30s linear forwards;font-size:21px;white-space:pre-line;line-height:1.6}#roll b{display:block;font:400 42px/1.2 'Black Han Sans',Jua;color:var(--y);margin:26px 0 8px}@keyframes roll{from{transform:translateY(75vh)}to{transform:translateY(-100%)}}
+#ending .big{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.press,.paper{animation:none}#roll{animation-duration:60s}}
+
+#pad{position:fixed;left:0;right:0;bottom:calc(3.5vh + var(--sb));display:flex;justify-content:center;pointer-events:none;z-index:2}
+#pad div{background:var(--r);color:#fff;border:5px solid var(--ink);border-radius:30px;box-shadow:0 14px 0 #8e1a1f,0 14px 0 5px var(--ink);width:min(300px,74vw);padding:14px 10px;text-align:center;transition:transform .05s,box-shadow .05s,background .1s;margin-bottom:14px}
+#pad b{display:block;font-weight:400;font-size:28px;line-height:1.1}#pad span{font-size:16px;opacity:.95}
+#pad.on div{transform:translateY(11px);box-shadow:0 3px 0 #8e1a1f,0 3px 0 5px var(--ink);background:#ff6a3d}#pad.warn div{background:#8b8794}
+@media(orientation:landscape){#pad{left:auto;right:22px;bottom:18px}#pad div{width:230px;padding:9px}#pad b{font-size:22px}}
+@media(orientation:landscape) and (max-width:1000px){#pad{display:none}}
+#why{position:fixed;left:0;right:0;bottom:calc(3vh + var(--sb));display:grid;gap:10px;justify-items:center;padding:0 16px;z-index:4}
+#why p{font-size:25px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}#whyB{display:grid;gap:10px;width:min(420px,100%)}#whyB button{font-size:21px;min-height:54px;background:var(--y);animation:up .25s backwards}#whyB button:nth-child(2){animation-delay:.07s;background:#ffb37a}#whyB button:nth-child(3){animation-delay:.14s;background:#9fe0ff}@keyframes up{from{transform:translateY(60px);opacity:0}}
+@media(orientation:landscape) and (min-width:700px){#whyB{grid-template-columns:repeat(3,1fr);width:min(960px,100%)}}
+#clips{display:grid;gap:8px;text-align:left}#clips div{background:#f6efdd;border:3px solid var(--ink);padding:8px 12px;font:800 17px/1.3 'Nanum Myeongjo',serif}#clips div.no{color:#a79f8b;border-style:dashed}#clipN{font-size:19px}
+.paper h2,.card p,.paper h3{text-wrap:balance}
+@media(orientation:landscape) and (min-width:560px){#title h1{margin-top:0;padding-top:.12em}#title .foot{margin-left:38vw;margin-bottom:5vh}}

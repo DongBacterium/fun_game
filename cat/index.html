@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>고양이가 했어요</title>
+<meta name="claude:search" content="고양이가 했어요 밈으로 만든 원버튼 코미디 게임. 꾹 누르면 몰래 사고를 치고, 손을 떼면 고양이를 번쩍 들어 올려 누명을 씌운다. 손그림 만화풍의 여러 무대와 신문 기사 결말이 있는 눈치 게임, 몰래 하기 게임.">
+<meta name="description" content="꾹 누르면 사고 치고, 손 떼면 고양이 탓. 원버튼 발뺌 게임.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffd23e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Nanum+Myeongjo:wght@800&display=swap">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="게임 화면. 꾹 누르면 사고 치기, 떼면 고양이 들기"></canvas>
+
+<div id="hud" hidden>
+  <div id="lives" aria-label="남은 기회"></div>
+  <div id="goal"><span id="goalName"></span><b id="goalPct"></b><i><u id="goalBar"></u></i></div>
+  <button id="bPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg></button>
+</div>
+
+<div id="pad" hidden><div><b id="padT"></b><span id="padS"></span></div></div>
+
+<div id="why" hidden><p id="whyQ"></p><div id="whyB"></div></div>
+
+<section id="title" class="scr">
+  <h1><span>고양이가</span><span>했어요</span></h1>
+  <div class="foot">
+    <button id="bStart" class="big">사고 치러 가기</button>
+    <div class="row"><button id="bList">사건 기록</button><button id="bEndless">무한 발뺌</button></div>
+    <div class="row small"><button id="bMute"></button><button id="bInstall" hidden>앱으로 설치</button></div>
+  </div>
+</section>
+
+<section id="intro" class="scr" hidden>
+  <div class="card"><small id="iNo"></small><h2 id="iTitle"></h2><p id="iText"></p>
+    <div class="how"><div><b>꾹 누르기</b><span id="iVerb"></span></div><div><b>손 떼기</b><span id="iBlame"></span></div></div>
+    <em id="iTip"></em></div>
+  <strong class="press">꾹 눌러서 시작</strong>
+</section>
+
+<section id="list" class="scr" hidden><div class="sheet"><h2>사건 기록</h2><div id="grid"></div><h2>억울일보 스크랩 <span id="clipN"></span></h2><div id="clips"></div><button data-home>돌아가기</button></div></section>
+
+<section id="result" class="scr" hidden>
+  <div class="paper"><header><b>억울일보</b><span id="rDate"></span></header>
+    <h2 id="rH"></h2><h3 id="rS"></h3><canvas id="rPic" width="720" height="440"></canvas><p id="rQ"></p>
+    <div id="rStars"></div></div>
+  <div class="row"><button id="bNext" class="big">다음 사고</button></div>
+  <div class="row small"><button id="bAgain">다시 하기</button><button id="bShare">자랑하기</button><button data-home>처음으로</button></div>
+</section>
+
+<section id="fail" class="scr" hidden>
+  <div class="card red"><h2 id="fH">현행범 체포</h2><p id="fP"></p></div>
+  <button id="bRevive" class="big"></button>
+  <div class="row small"><button id="bRetry">인정하고 다시 하기</button><button data-home>처음으로</button></div>
+</section>
+
+<section id="pause" class="scr" hidden><div class="card"><h2>잠깐 멈춤</h2><p>제가 멈춘 거 아닙니다. 고양이가 눌렀어요.</p></div>
+  <button id="bResume" class="big">계속하기</button><div class="row small"><button id="bMute2"></button><button data-home>처음으로</button></div></section>
+
+<section id="ending" class="scr" hidden><div class="roll"><div id="roll"></div></div><button data-home class="big">처음으로</button></section>
+
+<script src="./js/ink.js"></script>
+<script src="./js/audio.js"></script>
+<script src="./js/chars.js"></script>
+<script src="./js/props.js"></script>
+<script src="./js/scenes/01-cake.js"></script>
+<script src="./js/scenes/02-rank.js"></script>
+<script src="./js/scenes/03-class.js"></script>
+<script src="./js/scenes/04-boss.js"></script>
+<script src="./js/scenes/05-box.js"></script>
+<script src="./js/scenes/06-art.js"></script>
+<script src="./js/scenes/07-court.js"></script>
+<script src="./js/scenes/08-moon.js"></script>
+<script src="./js/scenes/09-cat.js"></script>
+<script src="./js/game.js"></script>
+</body>
+</html>

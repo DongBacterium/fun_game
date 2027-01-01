@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "고양이가 했어요",
+  "short_name": "고양이가 했어요",
+  "description": "꾹 누르면 사고 치고, 손 떼면 고양이 탓. 원버튼 발뺌 게임.",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#ffd23e",
+  "theme_color": "#ffd23e",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
