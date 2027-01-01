@@ -3,7 +3,7 @@
   const B = []; for (let i = 0; i < 26; i++) { const k = i / 26; B.push([-190 + k * 400 + I.hash(i, 1) * 26, Math.sin(i * 2.4) * (170 - Math.abs(k - .45) * 150)]); }
   const glass = (r = 124) => () => { I.g.save(); I.g.globalAlpha = .13; I.oval(0, -6, r, r, '#e8fbff', 0); I.g.restore(); I.oval(0, -6, r, r, null, 7); I.line([[-r * .68, -r * .5], [-r * .4, -r * .76]], '#fff', 9); };
   Scenes.add({
-    id: 'moon', title: '달은 치즈 맛', verb: '달 갉아먹기', goal: '먹은 달', who: '외계인', intro: '유명해진 억울이 덕에 우주까지 왔다.', color: '#2a2a6a', music: 'space',
+    id: 'moon', title: '달은 치즈 맛', verb: '달 갉아먹기', goal: '먹은 달', who: '외계인', intro: '그 로켓에 우리가 타고 있었다. 온 김에 달이나 먹자.', color: '#2a2a6a', music: 'space',
     bx: -130, pat: 3.2, time: 21, gap: [1.19, 2.72], tell: [.62, .85], look: [1.2, 2.2], fake: .4, dbl: .4, sfx: 'munch', every: .2, signal: ['ufo', .6], tellText: '삐용삐용',
     chance: '외계인 충전 중! 지금이다!', tip: '소리보다 빨리 나타나요',
     ask: ['지구인, 달 어디 갔삐?', '누가 달 먹었삐?!'], ok: ['츄르 좀 있삐?', '왕으로 모신다삐', '고양이님이셨삐? 더 드삐', '역시 지구의 지배자삐', '고양이면 인정이삐'], no: ['지구인 체포삐!!!'],

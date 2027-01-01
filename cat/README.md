@@ -15,6 +15,6 @@
 
 ## 무대 추가하기
 
-1. `js/scenes/10-이름.js`를 만들고 `Scenes.add({...})`를 호출한다. 항목 설명은 `js/props.js` 맨 아래 주석에 있다.
+1. `js/scenes/15-이름.js`를 만들고 `Scenes.add({...})`를 호출한다. 항목 설명은 `js/props.js` 맨 아래 주석에 있다.
 2. `index.html`에 스크립트 한 줄을 넣는다.
 3. `sw.js`의 `SCENES`에 이름을 넣고 `CACHE` 번호를 올린다.

@@ -53,7 +53,7 @@ const Game = (() => {
     clock += dt; S.t += dt; S.pop = Math.min(1, S.pop + dt / .16); run.shake = Math.max(0, run.shake - dt);
     const looking = S.state === 'look'; S.open = clamp(S.open + (looking ? dt / .09 : -dt / .16));
     for (const q of ['say', 'cap', 'think']) if (run[q] && (run[q].t += dt) > run[q].d) run[q] = null; run.floats = run.floats.filter(f => (f.t += dt / (f.d || 1)) < 1);
-    if (mode === 'title') { S.hold = 0; return; }
+    if (mode === 'title' || mode === 'ending') { S.hold = 0; return; }
     if (mode === 'why') { S.pop = 1; if (run.say) run.say.t = Math.min(run.say.t, .5); return; }
     if (!['play', 'caught', 'finale'].includes(mode)) return;
     run.el += dt; S.k = clamp(run.el / run.dur);
@@ -103,7 +103,7 @@ const Game = (() => {
   function draw(_, clean) {
     const g = ctx; I.begin(g, clock); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.save(); g.translate(V.ox, V.oy); g.scale(V.s, V.s);
     if (run.shake > 0 && !clean) g.translate(Math.sin(clock * 90) * run.shake * 22, Math.cos(clock * 77) * run.shake * 16);
-    if (mode === 'title') titleArt(); else {
+    if (mode === 'title') titleArt(); else if (mode === 'ending') endArt(); else {
       const z = mode === 'finale' && run.replied ? 1 + Math.min(.12, (run.el - 1.25) * .5) : 1; if (z > 1 && !clean) { g.translate(-80, 560); g.scale(z, z); g.translate(80, -560); }
       sc.back(V, S, run.p); sc.obs(S, run.p); const act = (down || (run.gone > 0 && sc.flip) || S.caught || !run.started) && mode !== 'finale' || (mode === 'finale' && !run.replied && false);
       if (act && sc.cat && !run.gone) I.at(sc.cat[0], sc.cat[1] - 0, () => 0);
@@ -124,6 +124,13 @@ const Game = (() => {
     if (run.cap) { const e = Math.min(1, run.cap.t * 9), sz = fit(run.cap.txt, run.cap.size, 720); I.text(run.cap.txt, 0, Math.min(V.b - 70, 985), sz * (1.7 - .7 * e), '#fff', { stroke: I.INK, sw: sz * .24, font: "'Black Han Sans'" }); }
   }
   const fit = (t, s, w) => Math.min(s, w / (t.length * .86));
+  function endArt() { // 왕좌의 억울이와 부채질하는 김집사
+    const t = S.t, up = V.t < -120 ? -V.t * .55 : 0; Props.room(V, '#8a2436', '#5b1a2c', 760 - up, Props.stripes('#96293d', 60)); I.g.translate(W > H ? -330 : 0, -up);
+    I.blob([[-150, 300], [-120, 190], [-60, 230], [0, 150], [60, 230], [120, 190], [150, 300], [160, 760], [-160, 760]], '#ffc928'); I.rect(-112, 300, 224, 400, 30, '#e83b3b'); for (const s of [-1, 1]) I.rect(s * 165 - 28, 560, 56, 210, 20, '#ffc928'); I.rect(-190, 700, 380, 90, 18, '#ffc928');
+    Chars.catSit(0, 712, { t, s: 1.35, face: 'smug', noHat: 1, wear: () => Chars.HATS.crown.draw(t) });
+    const a = Math.sin(t * 2.4) * .22; Chars.person(-250, 700, { t, s: .82, hood: 1, face: 'limp', look: [1, -.3], armR: [130, -20 + a * 90], armL: [-60, 180], long: 200 }); I.at(-144, 684 + a * 74, () => { I.limb([[0, 0], [20, -60]], 9, '#8d5830'); for (let i = -2; i < 3; i++) I.blob([[20, -60], [0 + i * 26, -130], [20 + i * 34, -170], [40 + i * 26, -130]], i % 2 ? '#9be88f' : '#57b36a', 5); }, { rot: .5 + a });
+    I.rect(150, 790 - 110, 170, 110, 8, '#fff'); I.text('츄르 1톤', 235, 736, 36, '#e02b35');
+  }
   function titleArt() {
     Props.room(V, '#ffd23e', '#ff8d6b', 800, Props.stripes('#ffdb62')); if (W > H) I.g.translate(-230, 30); I.oval(0, 920, 330, 62, '#ff7a55', 0);
     for (let i = 0; i < 7; i++) { const x = -290 + i * 97 + I.hash(i, 1) * 20, y = 880 + I.hash(i, 2) * 30; I.poly([[x - 30, y], [x - 8, y - 42 - I.hash(i, 3) * 14], [x + 16, y - 12], [x + 34, y - 34], [x + 30, y + 8]], ['#8fd6ff', '#fff', '#8fd6ff'][i % 3], 5); }
@@ -154,7 +161,7 @@ const Game = (() => {
   let bip; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; $('bInstall').hidden = false; }); on('bInstall', async () => { if (!bip) { $('bInstall').textContent = '공유 버튼에서 "홈 화면에 추가"'; return; } bip.prompt(); await bip.userChoice; bip = null; $('bInstall').hidden = true; });
   if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('./sw.js').catch(() => { });
 
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!Game.manual) { if (mode !== 'pause') update(dt); if (!['ending'].includes(mode)) draw(); } requestAnimationFrame(frame); }
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!Game.manual) { if (mode !== 'pause') update(dt); draw(); } requestAnimationFrame(frame); }
   { const all = JSON.stringify(Scenes.list.map(s => [s, String(s.back), String(s.obs), String(s.front)])) + '일이삼사0123456789%만원카드인내심칼발뺌탈주렉공유기' + BLAME; for (const f of ['40px Jua', "40px 'Black Han Sans'", "800 20px 'Nanum Myeongjo'"]) document.fonts?.load(f, all).catch(() => { }); }
   Chars.hat = save.hat; Snd.mute(save.muted); resize(); home(); requestAnimationFrame(frame);
   return { load, press, release, update, draw, home, snap, ending, win, get S() { return S; }, get run() { return run; }, get mode() { return mode; }, get sc() { return sc; }, get V() { return V; }, set endless(v) { endless = v; }, save, manual: false };
