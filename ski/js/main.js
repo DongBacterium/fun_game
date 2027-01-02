@@ -44,7 +44,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 $('appeal').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); appeal(); }); $('appeal').addEventListener('click', appeal);
 $('shout').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (crash) skip(); else shout(); });
 let paused = false; function pause(p) { paused = p; $('pause').hidden = !p; song.duck = p ? .25 : 1; if (p) { keys.clear(); touch.clear(); snd.ride(0, 0, false); } }
-$('resume').onclick = () => pause(false); $('quit').onclick = () => { pause(false); toTitle(); }; $('pbtn').onclick = () => mode === 'run' && pause(true);
+$('resume').onclick = () => pause(false); $('quit').onclick = () => { pause(false); leaveDuel(); toTitle(); }; $('pbtn').onclick = () => mode === 'run' && pause(true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'run') pause(true); snd.suspend(); } else snd.resume(); });
 
 // ── 화면 글자 ──
@@ -70,12 +70,26 @@ let secT; function section(name, sub) { const s = $('sec'); s.querySelector('b')
 const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11 1 6.500A5.500 5.500 0 0 1 12 4.500 5.500 5.500 0 0 1 23 6.500C23 11 19 15 12 21Z"/></svg>';
 function hearts() { $('mental').innerHTML = [0, 1, 2].map(i => `<i class="${i < sim.mental ? '' : 'x'}">${HEART}</i>`).join(''); $('mental').setAttribute('aria-label', `멘탈 ${sim.mental}`); }
 
+// ── 도전장: 같은 코스를 친구에게 보낸다. 서버 없이 주소 뒤에 씨앗과 점수만 붙인다 ──
+// #d=씨앗.첫판여부.오늘의스키장.점수.사고수.결말
+let duel = null;
+function readDuel() {
+  const m = /^#d=([0-9a-z]{1,6})\.([01])\.([a-z]*)\.(\d{1,6})\.(\d{1,2})\.([a-z]+)$/.exec(location.hash); if (!m || !Object.hasOwn(ENDINGS, m[6])) return null;
+  const day = DAYS.find(d => d.id === m[3]) || null; return { seed: parseInt(m[1], 36), first: m[2] === '1', day, score: +m[4], hits: +m[5], end: m[6] };
+}
+const dareURL = () => `${location.origin}${location.pathname}#d=${sim.seed.toString(36)}.${sim.first ? 1 : 0}.${sim.day.id || ''}.${Math.max(0, Math.round(sim.score))}.${sim.log.length}.${sim.ending}`;
+function paintDuel() {
+  $('duel').hidden = !duel; $('lead').hidden = !!duel; $('go').textContent = duel ? '도전장 받고 떠밀리기' : '등 떠밀리기';
+  if (duel) $('duel').textContent = `친구의 도전장: ${fmt(duel.score)}점, ${duel.hits ? `사고 ${duel.hits}번` : '무사고'}, 결말 "${ENDINGS[duel.end].name}". 똑같은 코스입니다.`;
+}
+addEventListener('hashchange', () => { const d = readDuel(); if (d) { duel = d; pause(false); toTitle(); } });
+
 // ── 진행 ──
 function begin() {
-  snd.start(); sfx.tap(); document.activeElement?.blur?.(); const pool = DAYS.filter(d => d.id !== save.day), day = save.plays ? pick(pool) : null; save.day = day?.id; sim = new Sim(window.__seed ?? (Math.random() * 1e9 | 0), window.__opt || { day, queue: save.plays ? null : ['snowman', 'ramen', 'couple', 'ramp', 'couple'] }); view.reset(); mode = 'run'; crash = null; slow = 1; acc = 0; paused = false;
+  snd.start(); sfx.tap(); document.activeElement?.blur?.(); const pool = DAYS.filter(d => d.id !== save.day), first = duel ? duel.first : !save.plays, day = duel ? duel.day : first ? null : pick(pool); save.day = day?.id; sim = new Sim(window.__seed ?? duel?.seed ?? (Math.random() * 1e9 | 0), window.__opt || { day, queue: first ? ['snowman', 'ramen', 'couple', 'ramp', 'couple'] : null }); sim.first = first; view.reset(); mode = 'run'; crash = null; slow = 1; acc = 0; paused = false;
   for (const b of bubbles) b.el.remove(); bubbles.length = 0; save.plays++; photos = []; store(); hearts(); document.body.className = 'run'; $('report').hidden = $('verdict').hidden = true; $('title').hidden = true; $('hud').hidden = false; $('hint').classList.remove('off'); setTimeout(() => $('hint').classList.add('off'), 6000); song.on = true; song.level = 0; sfx.scream(); view.shoutK = 1.3;
 }
-function toTitle() { mode = 'title'; crash = null; sim = new Sim(1); view.reset(); document.body.className = 'title'; $('title').hidden = false; $('hud').hidden = $('report').hidden = $('verdict').hidden = true; song.on = false; for (const b of bubbles) b.el.remove(); bubbles.length = 0; counts(); }
+function toTitle() { mode = 'title'; crash = null; sim = new Sim(1); view.reset(); document.body.className = 'title'; $('title').hidden = false; $('hud').hidden = $('report').hidden = $('verdict').hidden = true; song.on = false; for (const b of bubbles) b.el.remove(); bubbles.length = 0; counts(); paintDuel(); }
 const met = (type, f) => { const m = save.met[type] ||= { n: 0, hit: 0, lo: null }; m.n++; if (f != null) { m.hit++; m.lo = m.lo == null ? f : Math.min(m.lo, f); } };
 const counts = () => { wear(save.wear); $('cnt').textContent = `${Object.keys(save.met).length}/${ORDER.length}`; $('ecnt').textContent = `${Object.keys(save.ends).length}/${ENDING_ORDER.length}`; $('best').textContent = save.best ? `최고 점수 ${fmt(save.best)}` : ''; };
 
@@ -122,7 +136,7 @@ function appeal() {
   crash.retry = sim.appeal(); crash.retried = true; crash.t = .7; crash.hold = 2.5; $('appeal').hidden = true; $('verdict').classList.add('retry'); $('vlaw').textContent = pick(APPEAL.wait) + '...'; $('vres').textContent = ''; pop('이의 있음!', 'yell'); sfx.shout(); return true;
 }
 function retrial() {
-  const r = crash.retry; crash.retry = null; $('verdict').classList.remove('retry'); Object.assign(crash, { f: r.f, pay: r.pay, guilty: r.guilty, mental: r.mental, law: pick(r.win ? APPEAL.win : APPEAL.lose), why: [...crash.why, r.win ? '이의 인정' : '괘씸죄 +10'] }); verdict(crash);
+  const r = crash.retry; crash.retry = null; $('verdict').classList.remove('retry'); Object.assign(crash, { f: r.f, pay: r.pay, guilty: r.guilty, mental: r.mental, law: pick(r.win ? APPEAL.win : APPEAL.lose), why: [...crash.why, r.win ? '이의 인정' : '괘씸죄 +10'] }); const m = save.met[crash.type]; if (m?.lo != null) m.lo = Math.min(m.lo, r.f); if (crash.snap && photos.length) photos[photos.length - 1].label = `${VILLAINS[crash.type].name}, 내 과실 ${r.f}`; verdict(crash);
 }
 function revive() {
   const me = view.me, P = me?.P[2]; if (P) { const s = -P.z; sim.p.s = Math.max(sim.p.s - 4, Math.min(s, FINISH + 40)); sim.p.x = Math.max(-9.5, Math.min(9.5, P.x - cx(sim.p.s))); sim.p.v = 9; }
@@ -131,7 +145,7 @@ function revive() {
 let reportAt = 0;
 function report() {
   reported = true; reportAt = performance.now(); const id = sim.ending, E = ENDINGS[id], sc = Math.round(sim.score), rec = sc > save.best; if (rec) save.best = sc; store(); $('sec').className = '';
-  const rank = RANKS.find(r => sc >= r[0])[1]; $('rend').textContent = E.name; $('rline').textContent = E.line; $('rscore').textContent = fmt(sc); $('rrank').textContent = rank; $('rnew').hidden = !rec; $('rnewend').hidden = !save.newEnd; $('rmeta').textContent = `${sim.day.name ? sim.day.name + ', ' : ''}아찔 ${sim.near}회, 최고 시속 ${Math.round(sim.maxV * 3.6)}km`;
+  const rank = RANKS.find(r => sc >= r[0])[1]; $('rend').textContent = E.name; $('rline').textContent = E.line; $('rscore').textContent = fmt(sc); $('rduel').hidden = !duel; if (duel) { const d = sc - duel.score; $('rduel').className = d > 0 ? 'win' : ''; $('rduel').textContent = d > 0 ? `친구보다 ${fmt(d)}점 높음. 답장을 보내세요` : d ? `친구보다 ${fmt(-d)}점 낮음. 비밀로 합시다` : '친구와 동점. 둘 다 이상합니다'; } $('rrank').textContent = rank; $('rnew').hidden = !rec; $('rnewend').hidden = !save.newEnd; $('rmeta').textContent = `${sim.day.name ? sim.day.name + ', ' : ''}아찔 ${sim.near}회, 최고 시속 ${Math.round(sim.maxV * 3.6)}km`;
   const ul = $('rlog'); ul.textContent = ''; if (!sim.log.length) { const li = document.createElement('li'); li.className = 'clean'; li.textContent = '사고 없음. 백대빵 변호사가 실망했습니다.'; ul.append(li); }
   for (const l of sim.log) { const li = document.createElement('li'); const a = document.createElement('span'), b = document.createElement('b'); a.textContent = VILLAINS[l.type].name + (l.appeal ? (l.appeal === 'win' ? ' (이의 인정)' : ' (이의 기각)') : ''); b.textContent = `${l.f} : ${100 - l.f}`; b.className = l.f >= 50 ? 'bad' : 'good'; li.append(a, b); ul.append(li); }
   $('rpics').textContent = ''; for (const f of photos.slice(-3)) { const g = document.createElement('figure'), i = new Image(), t = document.createElement('figcaption'); i.src = f.src; i.alt = f.label; t.textContent = f.label; g.append(i, t); $('rpics').append(g); }
@@ -155,7 +169,13 @@ $('copy').onclick = async () => {
   const b = $('copy'); b.textContent = '만드는 중'; const blob = await card(), file = new File([blob], 'ski-report.png', { type: 'image/png' });
   try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '사고경위서.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } b.textContent = '저장했어요'; } catch { b.textContent = '이미지로 저장'; }
 };
-$('go').onclick = begin; $('again').onclick = begin; $('home').onclick = () => { sfx.tap(); toTitle(); };
+$('go').onclick = begin; $('again').onclick = begin; $('home').onclick = () => { sfx.tap(); leaveDuel(); toTitle(); };
+function leaveDuel() { if (!duel) return; duel = null; history.replaceState(null, '', location.pathname); }
+let dareT; $('dare').onclick = async () => {
+  const url = dareURL(), text = `나 스키장에서 ${fmt(sim.score)}점, ${sim.log.length ? `사고 ${sim.log.length}번` : '무사고'}. 똑같은 코스로 덤벼봐`, say = t => { $('dare').textContent = t; clearTimeout(dareT); dareT = setTimeout(() => $('dare').textContent = '친구에게 도전장', 2500); };
+  if (matchMedia('(pointer:coarse)').matches && navigator.share) { try { await navigator.share({ text, url }); say('보냈어요'); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); say('링크를 복사했어요'); } catch { prompt('이 링크를 친구에게 보내세요', url); }
+};
 function toggleMute() { save.mute = !save.mute; snd.mute(save.mute); store(); paintMute(); } const paintMute = () => document.querySelectorAll('.mute').forEach(b => { b.textContent = save.mute ? '소리 켜기' : '소리 끄기'; });
 document.querySelectorAll('.mute').forEach(b => b.onclick = toggleMute); snd.mute(save.mute); paintMute();
 
@@ -223,7 +243,7 @@ function update(real) {
   if (crash && !crash.snap && crash.t > .85) { crash.snap = true; snapshot(`${VILLAINS[crash.type].name}, 내 과실 ${crash.f}`); } if (mode === 'end' && !endSnap && endT > 1.1) { endSnap = true; snapshot(ENDINGS[sim.ending].name); } bubs(dt); snd.ride(sim.p.v, Math.min(1, Math.abs(sim.p.vx) / 9), mode === 'run' && !crash && sim.p.y <= 0);
 }
 addEventListener('resize', () => view.resize());
-toTitle(); window.__g = { get sim() { return sim; }, get mode() { return mode; }, get crash() { return crash; }, view, begin, update, set paused(p) { paused = p; } };
+duel = readDuel(); toTitle(); window.__g = { get sim() { return sim; }, get mode() { return mode; }, get crash() { return crash; }, view, begin, update, set paused(p) { paused = p; } };
 const go = () => { view.world.scene && requestAnimationFrame(loop); document.body.classList.add('ready'); };
 go();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('./sw.js').catch(() => { });

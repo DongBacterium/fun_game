@@ -122,7 +122,7 @@ export const TARGET_S = FINISH + 82;
 
 export class Sim {
   constructor(seed = Date.now(), opt = {}) {
-    this.seed = seed; this.r = rng(seed); this.ev = []; this.ents = []; this.id = 0;
+    this.seed = seed; this.r = rng(seed); this.course = rng(seed ^ 0x5ca1ab1e); this.ev = []; this.ents = []; this.id = 0;
     this.p = { s: 0, x: 0, v: 5, vx: 0, y: 0, vy: 0, dir: 0 };
     this.mode = 'run'; this.appealed = false; this.t = 0; this.mental = 3; this.score = 0; this.combo = 0; this.comboT = 0;
     this.shoutT = 9; this.shoutCd = 0; this.inv = 0; this.log = []; this.met = new Set(); this.sec = -1;
@@ -195,7 +195,7 @@ export class Sim {
       p.v *= Math.exp(-2.2 * dt); p.s += p.v * dt; p.x = clamp(p.x + p.vx * dt, -9.3, 9.3); p.vx *= Math.exp(-2 * dt);
       this.crashT += dt;
     } else return;
-    if (p.s < FINISH) this.spawn();
+    if (p.s < FINISH) { const r = this.r; this.r = this.course; this.spawn(); this.r = r; } // 코스 배치는 따로 뽑아서 플레이와 상관없이 같은 씨앗이면 같은 코스
     for (const e of this.ents) {
       e.t += dt; if (e.react) e.react += dt;
       KINDS[e.type].tick?.(e, dt, this);
