@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.js';
-import { CUSTOMERS, ME, byId, script } from './customers.js';
+import { CUSTOMERS, ME, byId, script, changeMind } from './customers.js';
 import { DAYS } from './days.js';
 import { Person, makeHand, part, toon } from './character.js';
 import { buildPlace, skyTexture, GROUND } from './places.js';
@@ -189,7 +189,7 @@ function next() {
   $('who').textContent = `${c.name}, ${c.tag}`; $('sig').textContent = c.rule[0]; $('how').textContent = c.rule[1]; show('order'); show(S.mode === 'vs' ? 'duo' : 'act'); label('기다려', 'wait'); S.phase = 'enter'; S.t = 0; S.sigAt = 0; Music.level(.14);
 }
 function beginTalk() {
-  const c = S.j.c; S.phase = 'talk'; S.queue = script(c, rng, S.lv); if (S.tut) S.queue = [{ t: '잠깐만요' }, { t: '번데기!' }, { t: '번지!', sig: true }]; S.wait = .15; label('밀기');
+  const c = S.j.c; S.phase = 'talk'; S.queue = script(c, rng, S.lv); S.rule = c.rule[0]; const flip = S.mode === 'day' ? (S.day === 4 ? 1 : S.day > 4 ? .4 : 0) : S.mode === 'endless' ? (S.i >= 8 ? .3 : 0) : .2; if (rng.f() < flip) S.queue = changeMind(c, rng) || S.queue; if (S.tut) S.queue = [{ t: '잠깐만요' }, { t: '번데기!' }, { t: '번지!', sig: true }]; S.wait = .15; label('밀기');
 }
 // 뒷줄 손님의 훼방. 진짜 신호와 같은 말을 하기도 하지만 세지 않는다.
 function heckle(dt) {
@@ -201,7 +201,7 @@ function heckle(dt) {
 function talk(dt) {
   heckle(dt); S.beat = (S.beat || 0) - dt; if (S.beat <= 0) { S.beat = .95; sfx.heart(); }
   if (S.sigAt) { S.sigT += dt; if (S.sigT > S.limit) late(); else { const s = S.speaker; s.mouth = S.sigT < .15 ? s.mouth : 0; } return; }
-  if (say && !say.done) { if (tickBeat(dt)) { if (say.b.sig) { S.sigAt = performance.now(); S.sigT = 0; if (S.tut) { label('지금!', 'now'); toast(''); } } else S.wait = (say.b.hold || rng.range(.4, 1.15)) / S.speed; } return; }
+  if (say && !say.done) { if (tickBeat(dt)) { if (say.b.change) { S.rule = say.b.change; $('sig').textContent = S.rule; $('order').className = ''; void $('order').offsetWidth; $('order').className = 'flip'; sfx.stamp(); S.heck = 0; } if (say.b.sig) { S.sigAt = performance.now(); S.sigT = 0; if (S.tut) { label('지금!', 'now'); toast(''); } } else S.wait = (say.b.hold || rng.range(.4, 1.15)) / S.speed; } return; }
   S.speaker && (S.speaker.mouth = 0); S.wait -= dt; if (S.wait > 0) return;
   const b = S.queue.shift(); if (b) { startBeat(b); if (S.tut) toast(b.sig ? '' : b.t === '번데기!' ? '번데기는 번지가 아닙니다' : '아직 밀지 마세요'); }
 }
@@ -239,7 +239,7 @@ function report() {
   const c = S.j.c, R = c.rev; S.phase = 'report'; S.t = 0; toast(''); show('act', false); show('order', false); bub.hidden = true; S.hush?.(); S.i++;
   let st = 0, head, stamp = '';
   if (S.ok) { const r = S.rt; st = r < .36 ? 5 : r < .5 ? 4 : r < .75 ? 3 : 2; head = r < .2 ? '미래를 봤나요?' : r < .36 ? '프로의 손' : r < .5 ? '깔끔했어요' : r < .75 ? '무난했어요' : '졸았나요?'; $('rText').textContent = `“${rng.pick(R.good)}”`; $('rTime').textContent = `반응 ${r.toFixed(2)}초`; if (S.photo?.hit) stamp = '명장면'; S.stars.push(st); if (S.tut) { save.seen = true; store(); } Music.level(.4); }
-  else { S.lives--; lives(); st = 1; const e = S.rt === 0; head = e ? '너무 일찍 밀었어요' : '너무 늦었어요'; $('rText').textContent = `“${rng.pick(e ? R.early : R.late)}”`; $('rTime').textContent = e ? `진짜 신호: ${c.rule[0]}` : ''; stamp = '민원'; S.stars.push(1); if (e) sfx.bad(); navigator.vibrate?.(80); }
+  else { S.lives--; lives(); st = 1; const e = S.rt === 0; head = e ? '너무 일찍 밀었어요' : '너무 늦었어요'; $('rText').textContent = `“${rng.pick(e ? R.early : R.late)}”`; $('rTime').textContent = e ? `진짜 신호: ${S.rule}` : ''; stamp = '민원'; S.stars.push(1); if (e) sfx.bad(); navigator.vibrate?.(80); }
   $('stars').textContent = '★'.repeat(st) + '☆'.repeat(5 - st); $('rHead').textContent = head; $('stampMark').textContent = ''; if (stamp) { $('stampMark').textContent = stamp; setTimeout(sfx.stamp, 260); }
   shotUI(); show('report');
 }

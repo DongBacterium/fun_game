@@ -237,3 +237,12 @@ export function script(c, r, lv) {
   beats[beats.length - 1].sig = true;
   return beats;
 }
+
+// 도중에 마음을 바꾸는 손님: 가짜였던 말이 새 신호가 되고, 원래 신호는 가짜가 된다. 바꿀 말이 없으면 null.
+export function changeMind(c, r) {
+  const t = b => typeof b === 'string' ? b : b.t, old = c.sig[0];
+  if (c.seq || c.id === 'frog' || typeof old === 'object' && (old.inst || old.face)) return null;
+  const pool = c.bait.filter(b => /^.{1,6}!$/.test(t(b))); if (!pool.length) return null;
+  const nb = r.pick(pool), norm = b => typeof b === 'string' ? { t: b } : { ...b }, rest = r.shuffle(c.bait.filter(b => !t(b).includes(t(nb)))).slice(0, 2).map(norm);
+  return [rest[0], { t: r.pick(['아, 바꿀게요', '잠깐, 다른 말로 할게요', '마음이 바뀌었어요']), change: t(nb), hold: 1.5 }, ...r.shuffle([norm(old), rest[1]]), { ...norm(nb), sig: true }];
+}
