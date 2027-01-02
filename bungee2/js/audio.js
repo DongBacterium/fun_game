@@ -4,11 +4,11 @@ export const Sound = {
   init() {
     if (ac) { if (ac.state !== 'running') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac = new AC(); out = ac.createGain(); out.gain.value = on ? .8 : 0; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination);
+    ac = new AC(); out = ac.createGain(); out.gain.value = on ? 1.25 : 0; const c = ac.createDynamicsCompressor(); out.connect(c).connect(ac.destination);
     music = ac.createGain(); music.gain.value = 0; music.connect(out);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   },
-  mute(m) { on = !m; if (out) out.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .02); },
+  mute(m) { on = !m; if (out) out.gain.setTargetAtTime(on ? 1.25 : 0, ac.currentTime, .02); },
   pause(p) { if (ac) p ? ac.suspend() : ac.resume(); },
 };
 const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
@@ -21,7 +21,7 @@ export function vowelOf(ch) { const c = ch.charCodeAt(0) - 0xac00; if (c >= 0 &&
 export function speak(ch, pitch, robot, loud = 1) {
   if (!ac) return; const v = vowelOf(ch); if (v < 0) return;
   const [f1, f2] = F[v] || F[4], t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = robot ? 'square' : 'sawtooth';
-  const p = pitch * (robot ? 1 : .94 + Math.random() * .14); o.frequency.setValueAtTime(p * 1.08, t); o.frequency.linearRampToValueAtTime(p * .95, t + .11); env(g, t, .012, .5 * loud, .11);
+  const p = pitch * (robot ? 1 : .94 + Math.random() * .14); o.frequency.setValueAtTime(p * 1.08, t); o.frequency.linearRampToValueAtTime(p * .95, t + .11); env(g, t, .012, 4.5 * loud, .13);
   for (const [f, q, k] of [[f1, 7, 1], [f2, 9, .6], [2900, 8, .16]]) { const b = ac.createBiquadFilter(), m = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f * (pitch > 220 ? 1.15 : 1); b.Q.value = q; m.gain.value = k; o.connect(b).connect(m).connect(g); }
   g.connect(out); o.start(t); o.stop(t + .16);
 }
@@ -43,7 +43,7 @@ export const sfx = {
   good() { [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .12, .13, i * .07)); },
   bad() { [330, 311, 294, 277].forEach((f, i) => tone('sawtooth', f, f * .97, i === 3 ? .5 : .2, .16, i * .2)); },
   heart() { tone('sine', 62, 42, .12, .3); tone('sine', 56, 40, .1, .2, .16); },
-  tap() { tone('square', 660, 880, .05, .12); },
+  tap() { tone('square', 660, 880, .06, .3); },
   walk() { noise(260, 2, .05, .35); },
   splash() { noise(1200, .5, .5, .5); },
   crowd() { noise(1100, .6, .9, .25); },

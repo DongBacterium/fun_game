@@ -31,7 +31,10 @@ function setPlace(id) {
   scene.background = skyTexture(...P.sky); scene.fog = new T.Fog(P.fog, P.fogNear || 24, P.fogFar || 95);
   hemi.color.set(P.sun); hemi.groundColor.set(P.amb); sun.color.set(P.sun);
 }
-function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+// 느린 기기에서는 해상도를 낮추고, 그래도 느리면 그림자를 끈다
+let quality = 2, slow = 0, frames = 0;
+function tune(ms) { if (document.hidden || ms > 400) return; slow += ms; if (++frames < 90) return; const avg = slow / frames; slow = frames = 0; if (avg < 26) return; if (quality > 1) { quality = quality > 1.5 ? 1.4 : 1; resize(); } else if (sun.castShadow) sun.castShadow = false; }
+function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // 줄
@@ -136,7 +139,7 @@ function tickBeat(dt) {
     if (s.b.inst) { for (const k of [...ch].slice(0, 1)) if (!isSyl(k)) sfx.tap(); s.t = .02; break; }
     if (isSyl(ch)) { speak(ch, v, c.robot); if (!s.b.phone) S.speaker.mouth = [8, 12, 13, 17, 18].includes(vowelOf(ch)) ? 2 : 1; s.t += .125 / S.speed; } else s.t += (ch === ' ' ? .05 : ch === '…' ? .28 : .03) / S.speed;
     // 끝에 붙은 문장 부호는 마지막 글자와 같이 나와야 공정하다
-    while (s.n < s.chars.length && /[!?.,]/.test(s.chars[s.n])) { s.n++; bubT.textContent = s.chars.slice(0, s.n).join(''); }
+    while (s.n < s.chars.length && /[!?.,…]/.test(s.chars[s.n])) { if (s.chars[s.n] === '…') s.t += .25 / S.speed; s.n++; bubT.textContent = s.chars.slice(0, s.n).join(''); }
   }
   if (s.n >= s.chars.length) { s.done = true; s.end = .1; return true; }
   return false;
@@ -348,7 +351,7 @@ function step(raw) {
   if (place.group.userData.spin) place.group.userData.spin.rotation.z += raw * .1;
   camera(raw); 
 }
-function frame(now) { const raw = Math.min(.05, (now - lastT) / 1000 || .016); lastT = now; step(raw); renderer.render(scene, cam); requestAnimationFrame(frame); }
+function frame(now) { if (lastT) tune(now - lastT); const raw = Math.min(.05, (now - lastT) / 1000 || .016); lastT = now; step(raw); renderer.render(scene, cam); requestAnimationFrame(frame); }
 Promise.all(['Black Han Sans', 'Do Hyeon'].map(f => document.fonts.load(`20px "${f}"`, '번1m'))).catch(() => {}).then(() => { goTitle(); camera(0, true); if (!window.__manual) requestAnimationFrame(frame); window.__ready = true; });
 window.__game = { startVs, duoTap, brag, endlessEnd, S, scene, cam, renderer, hand, get place() { return place; }, step, render: () => renderer.render(scene, cam), startDay, next, startEndless, startEnding, tap, save, goTitle, newJumper, byId, setPlace, get say() { return say; } };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
