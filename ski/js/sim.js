@@ -278,7 +278,7 @@ export class Sim {
       if (p.y > 0.3) { f += 10; why.push('공중에서 +10'); }
     }
     f = clamp(Math.round(f / 10) * 10, 0, 100);
-    const guilty = f >= 50, pay = guilty ? 0 : (60 - f) * 8;
+    const guilty = f >= 50, pay = guilty ? 0 : (60 - f) * 5;
     e.hit = true; e.passed = true; this.met.add(e.type); this.combo = 0;
     if (guilty) this.mental--; else { this.money += pay; this.score += pay; }
     const law = V.law[Math.floor(this.r() * V.law.length)];
@@ -292,7 +292,7 @@ export class Sim {
     const l = this.log[this.log.length - 1];
     if (this.mode !== 'crash' || this.appealed || !l || l.f < 50) return null;
     this.appealed = true; const win = this.r() < 0.6; l.appeal = win ? 'win' : 'lose';
-    if (win) { l.f = Math.min(100 - l.f, 40); l.pay = (60 - l.f) * 8; this.mental++; this.money += l.pay; this.score += l.pay; } else l.f = Math.min(100, l.f + 10);
+    if (win) { l.f = Math.min(100 - l.f, 40); l.pay = (60 - l.f) * 5; this.mental++; this.money += l.pay; this.score += l.pay; } else l.f = Math.min(100, l.f + 10);
     return { win, f: l.f, pay: l.pay, guilty: !win, mental: this.mental };
   }
   // 판정 화면이 끝나면 호출
@@ -302,5 +302,8 @@ export class Sim {
     const p = this.p; this.mode = 'run'; p.v = Math.max(p.v, 7); p.vx = 0; this.inv = 1.8;
     this.ents = this.ents.filter(e => !e.hit && (e.s < p.s - 3 || e.s > p.s + 20)); this.emit('resume');
   }
-  finish(id) { this.mode = 'end'; this.ending = id; this.emit('end', { id }); }
+  // 끝까지 내려오면 남은 멘탈과 무사고에 점수를 준다
+  finish(id) {
+    this.mode = 'end'; this.ending = id; this.bonus = id === 'patrol' ? 0 : this.mental * 500 + (this.log.length ? 0 : 1500); this.score += this.bonus; this.emit('end', { id });
+  }
 }
