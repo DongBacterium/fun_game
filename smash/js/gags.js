@@ -40,6 +40,7 @@ export const gags = {
   hint() { const k = Object.keys(STICKERS).filter(k => !save.got[k] && k !== 'blackhole'); return k.length ? STICKERS[k[Math.random() * k.length | 0]][2] : null; },
   count() { return Object.keys(save.got).filter(k => STICKERS[k]).length; },
   bill(label, cost, n = 1) { const l = lines[label] ||= { n: 0, sum: 0 }; l.n += n; l.sum += cost * n; total += cost * n; if (total >= 1e8) gags.got('cash'); if (total > save.best) save.best = total; },
+  dump: () => ({ lines, total }), load(d) { lines = d.lines; total = d.total; },
   reset() { lines = {}; total = 0; shown = 0; store(); },
   got(id) {
     if (save.got[id]) return; save.got[id] = 1; store(); const [t, name, , c] = STICKERS[id]; sfx.sticker();

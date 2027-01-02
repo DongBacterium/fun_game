@@ -8,6 +8,7 @@ import { sfx } from './audio.js';
 import { gags } from './gags.js';
 const el = document.querySelector('#say'), dim = document.querySelector('#dim');
 const L = {
+  again: ['또 오셨네요. 하나도 안 고쳐 놨어요.', '지난번 그대로예요. 저도 그대로예요.', '밤새 찬바람 들어왔어요. 구멍으로요.'],
   start: ['저기... 그 망치는 왜 들고 계세요?', '안녕하세요! 무엇을 도와드릴까요? 부수는 것만 빼고요.'],
   hit: ['아야! 아니 제가 아픈 건 아닌데요.', '할부 아직 11개월 남았어요.', '두드려서 고치는 시대는 지났어요!', '모니터는 잘못이 없어요. 아마도요.', '지금 그 소리 아래층까지 들렸어요.'],
   hole: ['거기 제 방 벽이에요!', '통풍은 잘되겠네요...', '창문 내 달라고 한 적 없는데요.', '햇빛 들어오니까 좋긴 한데요.'],
@@ -30,6 +31,7 @@ export const ham = {
     if (!ham.revealed && h.r > 22) { ham.revealed = true; ham.mode = 'inside'; fx.smoke(ham.x, ham.y - 30, 8, 0xffffff, 40, 20); Object.assign(inside.ham, { mode: 'peek', x: h.x, y: h.y }); peekT = 7; dim.style.transition = 'none'; dim.style.opacity = .55; setTimeout(() => { dim.style.transition = 'opacity 1.6s'; dim.style.opacity = 0; }, 260); setTimeout(() => { ham.say('...들켰다. 사실 이 컴퓨터, 제가 돌려요.', true); gags.got('ham'); }, 500); }
     else ham.say('hole');
   },
+  settle() { if (!dmg.holes.length) return; ham.revealed = true; ham.mode = 'inside'; inside.ham.mode = 'wheel'; peekT = 4; }, // 지난번에 들킨 채로 다시 시작
   nuke() { ham.say('nuke', true); out.userData.bag.visible = true; if (ham.mode !== 'away') { if (ham.mode === 'inside') { ham.x = S.W / 2; } ham.mode = 'flee'; inside.ham.mode = 'out'; ham.y = S.H - os.floor; ham.tx = S.W + 120; } },
   nukeOver() { const u = out.userData; u.fix.visible = true; inside.ham.mode = 'peek'; const h = dmg.holes[dmg.holes.length - 1]; if (h) { inside.ham.x = h.x; inside.ham.y = h.y; } ham.revealed = true; ham.mode = 'inside'; peekT = 6; u.bag.visible = false; ham.say('after', true); },
   pet() { ham.hop = 1; sfx.squeak(); ham.say('pet', true); for (let i = 0; i < 5; i++) part(K.star, ham.x + rnd(-30, 30), ham.y - 70, { vx: rnd(-60, 60), vy: -rnd(40, 120), life: .8, s: 13, c: 0xff8fa8 }); },

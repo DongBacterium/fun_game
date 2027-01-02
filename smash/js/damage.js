@@ -18,6 +18,16 @@ export const dmg = {
     maskDirty();
   },
   clear() { for (const c of [f, b]) c.clearRect(0, 0, S.W, S.H); m.clearRect(0, 0, S.W, S.H); stress.fill(0); hurt.fill(0); holeG.fill(0); this.holes = []; inside.active = false; maskDirty(); },
+  // 저장과 복원 (keep.js): 창을 닫았다 와도 부서진 그대로
+  dump() {
+    const k = Math.min(1, 1280 / S.W), pic = (c, q) => { const t = document.createElement('canvas'); t.width = S.W * k; t.height = S.H * k; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/webp', q); };
+    return { w: S.W, h: S.H, gw, gh, hurt: Array.from(hurt, v => Math.round(v * 9)).join(''), hole: holeG.join(''), holes: this.holes.map(h => [h.x, h.y, h.r].map(Math.round)), f: pic(F, .7), b: pic(B, .7), m: pic(maskC, .7) };
+  },
+  async load(d) {
+    const pics = await Promise.all([d.f, d.b, d.m].map(async u => { const i = new Image(); i.src = u; await i.decode(); return i; })); [f, b, m].forEach((c, i) => c.drawImage(pics[i], 0, 0, S.W, S.H));
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = (y * d.gh / gh | 0) * d.gw + (x * d.gw / gw | 0), k = y * gw + x; hurt[k] = d.hurt[i] / 9; stress[k] = hurt[k] * .6; holeG[k] = +d.hole[i]; }
+    this.holes = d.holes.map(([x, y, r]) => ({ x: x * S.W / d.w, y: y * S.H / d.h, r })); inside.active = this.holes.length > 0; maskDirty();
+  },
   isHole(x, y) { const i = (y / CS | 0) * gw + (x / CS | 0); return x >= 0 && y >= 0 && x < S.W && y < S.H && !!holeG[i]; },
   percent() { let s = 0; for (const v of hurt) s += v; return Math.min(100, s / (gw * gh) * 130); },
   cells(x, y, r, fn) { for (let j = Math.max(0, (y - r) / CS | 0); j <= Math.min(gh - 1, (y + r) / CS | 0); j++) for (let i = Math.max(0, (x - r) / CS | 0); i <= Math.min(gw - 1, (x + r) / CS | 0); i++) { const d = Math.hypot((i + .5) * CS - x, (j + .5) * CS - y); if (d <= r + CS * .4) fn(j * gw + i, d); } },

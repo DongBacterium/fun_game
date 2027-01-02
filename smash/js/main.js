@@ -11,6 +11,7 @@ import { audio, sfx, music } from './audio.js';
 import { gags, openReceipt, openBook, STICKERS } from './gags.js';
 import { models, T } from './models.js';
 import { PCS } from './art.js';
+import { keep } from './keep.js';
 const $ = s => document.querySelector(s), body = document.body; const UNLOCK = 10;
 let pc = PCS[gags.save.pc % PCS.length], weapon = null, last = null, held = null, tools = [], popT = 5, started = false, told90 = false;
 os.apps = APPS; os.real = !!shell; if (os.real) { body.classList.add('real'); os.popups = false; $('#bFix').hidden = $('#bQuit').hidden = false; pc = PCS[0]; }
@@ -50,8 +51,11 @@ $('#bStickers').onclick = openBook; $('#bSound').onclick = e => { audio.set(!aud
 // ---------- 컴퓨터 켜기 ----------
 function bootText(p, title, done) { const b = $('#boot'), log = $('#bootlog'); b.hidden = false; log.textContent = ''; let i = 0; const L = [...p.boot, '', `${p.os} 시작 중...`]; const next = () => { if (i < L.length) { log.textContent += L[i++] + '\n'; if (audio.ctx) sfx.click(); setTimeout(next, 150); } else done(); }; next(); }
 function desk() { clearWorld(); music.stop(); dmg.clear(); buildDesk(pc, openApp, () => popup({ t: '시스템 종료', ic: 'warn', m: pick(['지금은 끌 수 없습니다. 쳇바퀴가 아직 돌고 있습니다.', '종료하려면 업데이트를 설치해야 합니다. 업데이트하려면 종료해야 합니다.']), b: ['그럼 어떡해요', '망치 가져올게요'] })); ham.reset(); popT = 4; told90 = false; os.nuked = false; }
-function newPC(n) { sfx.off(); select(null); pc = n; gags.save.pc = PCS.indexOf(n); gags.reset(); $('#won').textContent = '0원'; gags.got('newpc'); bootText(pc, '', () => setTimeout(() => { $('#boot').hidden = true; desk(); sfx.boot(); select(WEAPONS[0]); ham.say('newpc', true); }, 500)); }
-function start() { audio.start(); audio.set(!gags.save.mute); $('#bSound').textContent = audio.on ? '소리 켬' : '소리 끔'; $('#boot').hidden = true; started = true; sfx.boot(); select(WEAPONS[0]); ham.say('start', true); setTimeout(() => gags.toast(matchMedia('(pointer:coarse)').matches ? '<span><b>아무 데나 부수세요</b><small>커서를 고르면 부서진 채로 쓸 수 있어요</small></span>' : os.real ? '<span><b>보이는 것만 부서져요</b><small>오른쪽 클릭: 부서진 채로 진짜 컴퓨터 쓰기 · Ctrl+Shift+X: 끝내기</small></span>' : '<span><b>아무 데나 부수세요</b><small>오른쪽 클릭: 커서로 바꿔 부서진 컴퓨터 쓰기</small></span>', 5200), 900); }
+function newPC(n) { sfx.off(); select(null); pc = n; gags.save.pc = PCS.indexOf(n); gags.reset(); $('#won').textContent = '0원'; gags.got('newpc'); bootText(pc, '', () => setTimeout(() => { $('#boot').hidden = true; desk(); sfx.boot(); select(WEAPONS[0]); ham.say('newpc', true); setTimeout(bossWin, 1600); }, 500)); }
+function start() { audio.start(); audio.set(!gags.save.mute); $('#bSound').textContent = audio.on ? '소리 켬' : '소리 끔'; $('#boot').hidden = true; started = true; sfx.boot(); select(WEAPONS[0]); ham.say(keep.back ? 'again' : 'start', true); setTimeout(bossWin, 1100); setTimeout(() => gags.toast(keep.back ? '<span><b>지난번에 부순 그대로예요</b><small>새 컴퓨터는 영수증에서 받을 수 있어요</small></span>' : matchMedia('(pointer:coarse)').matches ? '<span><b>아무 데나 부수세요</b><small>커서를 고르면 부서진 채로 쓸 수 있어요</small></span>' : os.real ? '<span><b>보이는 것만 부서져요</b><small>오른쪽 클릭: 부서진 채로 진짜 컴퓨터 쓰기 · Ctrl+Shift+X: 끝내기</small></span>' : '<span><b>아무 데나 부수세요</b><small>오른쪽 클릭: 커서로 바꿔 부서진 컴퓨터 쓰기</small></span>', 5200), 900); }
+// 켜자마자 부장님 메시지. 첫 타격이 빈 배경이 아니라 창에 꽂히게 한다.
+function bossWin() { if (os.real || rush.on || os.wins.length) return; const w = openApp('talk'); word(w.x + w.w / 2, w.y + 30, '깨톡!', '#ffd84a', 54, true); }
+addEventListener('pagehide', () => started && keep.save(pc.id)); document.addEventListener('visibilitychange', () => { if (document.hidden && started) keep.save(pc.id); });
 // ---------- 프레임 ----------
 function place(dt) { if (held && weapon) { held.visible = ptr.over && started; if (held.visible) weapon.frame(held, dt); } }
 let prev = 0, mon = $('#monitor');
@@ -71,7 +75,7 @@ let noDraw = false, slowT = 0;
 // 느린 컴퓨터면 3D 해상도를 낮춘다. 글자와 창은 그대로 선명하다.
 function adapt(dt) { if (S.low || !started || document.hidden) return; slowT = Math.max(0, slowT + (dt > .03 ? dt : -dt * 1.5)); if (slowT > 3) { S.low = true; resizeStage(); resizeInside(); } }
 function resize() { mon.style.transform = ''; resizeStage(); dmg.resize(); resizeInside(); if (started) ham.home(); }
-initStage(); initInside(maskC); resize(); initWeapons(); ham.init(); buildRack(); desk(); $('#stickN').textContent = gags.count(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 120); });
+initStage(); initInside(maskC); resize(); initWeapons(); ham.init(); buildRack(); desk(); keep.load(pc.id); $('#stickN').textContent = gags.count(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 120); });
 function title() {
   const b = $('#boot'), h = document.createElement('h1'), p = document.createElement('p'); h.innerHTML = [...'컴퓨터 부시기'].map(c => c === ' ' ? '<br>' : `<span>${c}</span>`).join(''); h.setAttribute('aria-label', '컴퓨터 부시기'); p.textContent = '부숴도 켜집니다';
   b.classList.add('title'); $('#bootlog').hidden = true; b.prepend(h, p); const go = $('#go'); go.hidden = false; go.focus({ preventScroll: true });
