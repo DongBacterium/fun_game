@@ -124,7 +124,7 @@ export class Sim {
   constructor(seed = Date.now(), opt = {}) {
     this.seed = seed; this.r = rng(seed); this.ev = []; this.ents = []; this.id = 0;
     this.p = { s: 0, x: 0, v: 5, vx: 0, y: 0, vy: 0, dir: 0 };
-    this.mode = 'run'; this.t = 0; this.mental = 3; this.score = 0; this.combo = 0; this.comboT = 0;
+    this.mode = 'run'; this.appealed = false; this.t = 0; this.mental = 3; this.score = 0; this.combo = 0; this.comboT = 0;
     this.shoutT = 9; this.shoutCd = 0; this.inv = 0; this.log = []; this.met = new Set(); this.sec = -1;
     this.near = 0; this.maxV = 0; this.nextS = 62; this.lastType = ''; this.money = 0; this.air = 0;
     const D = this.day = opt.day || {}; this.sets = SETPIECES.map(([k, n], i) => [k * FINISH, D.sets?.[i] || n]); this.queue = opt.queue || null; this.order = opt.order;
@@ -286,6 +286,14 @@ export class Sim {
     this.log.push({ type: e.type, f, pay, law }); this.mode = 'crash'; this.crashT = 0; p.y = 0; p.vy = 0;
     p.v *= 0.75; if (e.type === 'bullet') p.v += 8;
     this.emit('crash', c);
+  }
+  // 이의 있음! 한 판에 한 번. 이기면 과실이 뒤집혀 멘탈을 돌려받고, 지면 괘씸죄만 붙는다.
+  appeal() {
+    const l = this.log[this.log.length - 1];
+    if (this.mode !== 'crash' || this.appealed || !l || l.f < 50) return null;
+    this.appealed = true; const win = this.r() < 0.6; l.appeal = win ? 'win' : 'lose';
+    if (win) { l.f = Math.min(100 - l.f, 40); l.pay = (60 - l.f) * 8; this.mental++; this.money += l.pay; this.score += l.pay; } else l.f = Math.min(100, l.f + 10);
+    return { win, f: l.f, pay: l.pay, guilty: !win, mental: this.mental };
   }
   // 판정 화면이 끝나면 호출
   resume() {
