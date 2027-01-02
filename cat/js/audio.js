@@ -41,6 +41,8 @@ const Snd = (() => {
     munch: () => { const t = ac.currentTime; noise(t, .06, { f: 1700, q: 1.4, v: .6 }); noise(t + .09, .05, { f: 1100, q: 1.4, v: .45 }); },
     key: () => noise(ac.currentTime, .025, { f: 2600 + Math.random() * 900, q: 3, v: .35 }),
     hit: () => { const t = ac.currentTime; noise(t, .12, { f: 600, v: .45 }); tone(220, t, .12, { to: 90, type: 'square', v: .1 }); },
+    drum: () => { const t = ac.currentTime, k = fx.beat = ((fx.beat ?? -1) + 1) % 4; if (k % 2 === 0) { tone(150, t, .16, { to: 45, type: 'sine', v: .8 }); noise(t, .02, { f: 1800, v: .2 }); } else { noise(t, .13, { f: 2200, q: .6, v: .45 }); tone(210, t, .07, { to: 150, v: .2 }); } noise(t, .04, { f: 8000, q: 1, v: .16 }); if (k === 3) noise(t + .09, .3, { f: 6500, q: .5, v: .16 }); },
+    broom: () => { const t = ac.currentTime;[0, .13, .26].forEach(d => { tone(120, t + d, .09, { to: 62, type: 'square', v: .28 }); noise(t + d, .04, { f: 500, v: .5 }); }); },
     pluck: () => tone(700 + Math.random() * 300, ac.currentTime, .09, { to: 1500, type: 'sine', v: .35 }),
     stick: () => { const t = ac.currentTime; noise(t, .07, { f: 3200, q: .8, v: .3 }); tone(300, t + .03, .05, { v: .15 }); },
     draw: () => noise(ac.currentTime, .11, { f: 3800, to: 2200, q: 4, v: .25 }),
