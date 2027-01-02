@@ -8,12 +8,12 @@
 | --- | --- |
 | 무기 | `js/weapons.js`의 `WEAPONS`에 객체 하나, `js/models.js`에 모델 하나 |
 | 앱 | `js/apps.js`의 `APPS`. `class="brk"`를 붙인 요소는 맞으면 떨어지고, 떨어진 뒤에도 눌린다 |
-| 짜증 나는 팝업 | `js/apps.js`의 `POPS` |
+| 짜증 나는 팝업 | `js/apps.js`의 `POPS`, 앱을 부쉈을 때 오는 후폭풍은 `AFTER` |
 | 컴퓨터 기종(배경, 부팅 문구) | `js/art.js`의 `PCS`와 `style.css`의 `body[data-pc=…]` |
 | 스티커 | `js/gags.js`의 `STICKERS`에 한 줄, 조건이 되는 곳에서 `gags.got('id')` |
 | 햄스터 대사 | `js/hamster.js`의 `L` |
 
-부서진 상태는 `js/keep.js`가 브라우저에 저장해서, 창을 닫았다 와도 그대로 켜진다. 새 컴퓨터를 받으면 지워진다.
+부서진 상태는 `js/keep.js`가 브라우저에 저장해서, 창을 닫았다 와도 그대로 켜진다. 새 컴퓨터를 받으면 지워진다. 영수증 사진은 `js/photo.js`가 그린다.
 
 화면 층(아래부터): 바탕화면 → `inside`(구멍 너머 3D 내부) → `back`(테이프) → 창 → 작업 표시줄 → 떨어진 부품 → 화면 조각 → `front`(금, 그을음) → `fx`(무기와 파티클).
 

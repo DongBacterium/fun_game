@@ -19,8 +19,8 @@ export const dmg = {
   },
   clear() { for (const c of [f, b]) c.clearRect(0, 0, S.W, S.H); m.clearRect(0, 0, S.W, S.H); stress.fill(0); hurt.fill(0); holeG.fill(0); this.holes = []; inside.active = false; maskDirty(); },
   // 저장과 복원 (keep.js): 창을 닫았다 와도 부서진 그대로
-  dump() {
-    const k = Math.min(1, 1280 / S.W), pic = (c, q) => { const t = document.createElement('canvas'); t.width = S.W * k; t.height = S.H * k; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/webp', q); };
+  dump(max = 1280) {
+    const k = Math.min(1, max / S.W), pic = (c, q) => { const t = document.createElement('canvas'); t.width = S.W * k; t.height = S.H * k; t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t.toDataURL('image/webp', q); };
     return { w: S.W, h: S.H, gw, gh, hurt: Array.from(hurt, v => Math.round(v * 9)).join(''), hole: holeG.join(''), holes: this.holes.map(h => [h.x, h.y, h.r].map(Math.round)), f: pic(F, .7), b: pic(B, .7), m: pic(maskC, .7) };
   },
   async load(d) {

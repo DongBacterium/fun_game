@@ -49,6 +49,7 @@ export function resizeInside() {
   fitCamera(cam, S.W, S.H, S.W / 2, S.H / 2); quad.material.uniforms.px.value.set(1 / S.W, 1 / S.H);
   if (Math.abs(built[0] - S.W) > 80 || Math.abs(built[1] - S.H) > 80) build();
 }
+export function snapInside() { if (!inside.active) return null; R.setRenderTarget(null); R.setClearColor(0, 0); R.render(qs, qc); return R.domElement; } // 사진 찍기용: 마지막 장면을 다시 그린다
 export function renderInside(t, dt) {
   if (!inside.active) { if (skip !== -1) { R.clear(); skip = -1; } return; }
   const every = S.low ? 4 : 2; if (++skip % every) return; dt *= every;

@@ -124,6 +124,20 @@ export const POPS = {
     { t: '의견 보내기', ic: 'info', m: '이 컴퓨터를 친구에게 추천하시겠습니까?', b: ['아니요', '절대 아니요'] },
   ],
 };
+// 프로그램을 박살 내면 잠시 뒤에 오는 후폭풍. 컴퓨터 한 대에 앱마다 한 번씩.
+export const AFTER = {
+  talk: { t: '부장님', ic: 'boss', m: '자네, 방금 망치로 내 얼굴을 쳤나?', b: ['고양이가 그랬습니다', '손이 미끄러졌습니다'] },
+  note: { t: '배달 완료', ic: 'info', m: '찢어진 사직서가 창밖으로 날아가 부장님 책상에 도착했습니다.', b: ['잠깐만요', '오히려 좋아'] },
+  calc: { t: '경리팀', ic: 'warn', m: '이번 달 월급을 계산하던 계산기였습니다. 이제 아무도 얼마인지 모릅니다.', b: ['부르는 게 값이죠?'] },
+  mine: { t: '안전 안내', ic: 'err', m: '지뢰찾기가 부서져 지뢰 9개를 잃어버렸습니다. 발밑을 조심하세요.', b: ['살살 걷기'] },
+  brick: { t: '시공사', ic: 'info', m: '벽돌은 저희가 깨야 하는 건데요. 일당은 드리겠습니다.', b: ['계좌 부르기'] },
+  web: { t: '고객센터', ic: 'info', m: '인터넷 해지는 망치 말고 전화로 부탁드립니다. 현재 대기 인원 4,812명.', b: ['기다리기', '망치로 재촉'] },
+  paint: { t: '미술관', ic: 'info', m: '부서진 그림판을 현대미술로 전시하고 싶습니다. 제목은 “월요일”로 하겠습니다.', b: ['영광입니다'] },
+  music: { t: '연주자 노조', ic: 'warn', m: '연주하던 햄스터가 병가를 냈습니다. 사유는 “관객이 연장을 들고 있음”.', b: ['앙코르'] },
+  trash: { t: '휴지통', ic: 'warn', m: '버렸던 “헬스장 계획”이 탈출해 돌아왔습니다.', b: ['다시 버리기', '모르는 척'] },
+  pc: { t: '내 컴퓨터', ic: 'err', m: '이제 “내 컴퓨터”가 아니라 “내 컴퓨터였던 것”입니다.', b: ['고인의 명복'] },
+  set: { t: '설정', ic: 'info', m: '설정이 “부서짐”으로 저장되었습니다. 다시 시작해도 유지됩니다.', b: ['적용', '이미 적용됨'] },
+};
 let capIcons = []; export const setCap = a => capIcons = a;
 export function popup(d) {
   const pc = document.body.dataset.pc; if (!d) { const open = os.wins.map(w => w.title), c = [...POPS[pc], ...POPS.common].filter(q => !open.includes(q.t)); d = pick(c.length ? c : POPS.common); } if (os.wins.filter(w => w.pop).length > 8) return; sfx.err();

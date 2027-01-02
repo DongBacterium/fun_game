@@ -12,7 +12,7 @@ export const keep = {
     if (os.real || rush.on || performance.now() - at < 800) return; at = performance.now();
     try {
       if (dmg.percent() < 1 && !dmg.holes.length) return localStorage.removeItem(KEY);
-      const t = JSON.stringify({ v: 1, pc: pcId, d: dmg.dump(), bill: gags.dump(), broken: os.broken, icons: os.bodies.filter(b => b.tag === 'icon' && b.el._app).map(b => [b.el._app, +(b.x / S.W).toFixed(3), +b.a.toFixed(2)]) });
+      const make = px => JSON.stringify({ v: 1, pc: pcId, d: dmg.dump(px), bill: gags.dump(), broken: os.broken, icons: os.bodies.filter(b => b.tag === 'icon' && b.el._app).map(b => [b.el._app, +(b.x / S.W).toFixed(3), +b.a.toFixed(2)]) }); let t = make(); if (t.length >= MAX) t = make(640); // 사파리는 webp 대신 png라 커질 수 있다
       t.length < MAX ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY);
     } catch { try { localStorage.removeItem(KEY); } catch { } }
   },

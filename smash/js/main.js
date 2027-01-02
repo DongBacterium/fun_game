@@ -4,7 +4,7 @@ import { dmg, maskC } from './damage.js';
 import { os, openWin, buildDesk, front, setWall } from './os.js';
 import { initMine, desk as shell } from './mine.js';
 import { rush, initRush } from './rush.js';
-import { APPS, popup, setOpen, setCap } from './apps.js';
+import { APPS, AFTER, bossSays, popup, setOpen, setCap } from './apps.js';
 import { WEAPONS, TAPE, ptr, initWeapons, stepWorld, clearWorld } from './weapons.js';
 import { ham } from './hamster.js';
 import { audio, sfx, music } from './audio.js';
@@ -12,12 +12,15 @@ import { gags, openReceipt, openBook, STICKERS } from './gags.js';
 import { models, T } from './models.js';
 import { PCS } from './art.js';
 import { keep } from './keep.js';
+import { photo } from './photo.js';
 const $ = s => document.querySelector(s), body = document.body; const UNLOCK = 10;
 let pc = PCS[gags.save.pc % PCS.length], weapon = null, last = null, held = null, tools = [], popT = 5, started = false, told90 = false;
-os.apps = APPS; os.real = !!shell; if (os.real) { body.classList.add('real'); os.popups = false; $('#bFix').hidden = $('#bQuit').hidden = false; pc = PCS[0]; }
+os.apps = APPS; os.real = !!shell; if (!os.real) gags.photo = photo; if (os.real) { body.classList.add('real'); os.popups = false; $('#bFix').hidden = $('#bQuit').hidden = false; pc = PCS[0]; }
 function openApp(id) { const a = APPS[id]; if (!a) return; sfx.click(); if (os.nuked) gags.got('nuke'); const ex = os.wins.find(w => w.app === id); if (ex) { ex.min = false; ex.el.hidden = false; front(ex); return ex; } return openWin({ app: id, title: a.name, icon: a.icon || id, w: a.w, h: a.h, cls: a.cls, build: a.build }); }
 setOpen(openApp); os.openRandom = () => openApp(pick(Object.keys(APPS)));
-os.onEvent = (k, v) => { if (k === 'hole') ham.onHole(v); else if (k === 'hit') ham.say('hit'); else if (k === 'pop') ham.say('pop'); else if (k === 'icon') ham.say('icon'); else if (k === 'seed') ham.seed(); else if (k === 'peek') ham.say('poke', true); };
+let told = new Set(); // 이 컴퓨터에서 이미 온 후폭풍
+function after(id) { if (os.real || rush.on || os.popups === false || !AFTER[id] || told.has(id)) return; told.add(id); if (id === 'talk') bossSays(AFTER.talk.m); const t = told; setTimeout(() => { if (told === t && !rush.on && !os.nuked) popup(AFTER[id]); }, 1500); }
+os.onEvent = (k, v) => { if (k === 'winkill') return after(v.app); if (k === 'hole') ham.onHole(v); else if (k === 'hit') ham.say('hit'); else if (k === 'pop') ham.say('pop'); else if (k === 'icon') ham.say('icon'); else if (k === 'seed') ham.seed(); else if (k === 'peek') ham.say('poke', true); };
 // ---------- 무기 고르기 ----------
 function select(w, auto) {
   if (rush.on && !auto) return;
@@ -50,7 +53,7 @@ $('#bReceipt').onclick = () => { if (rush.on) return; const i = PCS.indexOf(pc),
 $('#bStickers').onclick = openBook; $('#bSound').onclick = e => { audio.set(!audio.on); e.target.textContent = audio.on ? '소리 켬' : '소리 끔'; e.target.setAttribute('aria-pressed', audio.on); gags.save.mute = !audio.on; gags.store(); };
 // ---------- 컴퓨터 켜기 ----------
 function bootText(p, title, done) { const b = $('#boot'), log = $('#bootlog'); b.hidden = false; log.textContent = ''; let i = 0; const L = [...p.boot, '', `${p.os} 시작 중...`]; const next = () => { if (i < L.length) { log.textContent += L[i++] + '\n'; if (audio.ctx) sfx.click(); setTimeout(next, 150); } else done(); }; next(); }
-function desk() { clearWorld(); music.stop(); dmg.clear(); buildDesk(pc, openApp, () => popup({ t: '시스템 종료', ic: 'warn', m: pick(['지금은 끌 수 없습니다. 쳇바퀴가 아직 돌고 있습니다.', '종료하려면 업데이트를 설치해야 합니다. 업데이트하려면 종료해야 합니다.']), b: ['그럼 어떡해요', '망치 가져올게요'] })); ham.reset(); popT = 4; told90 = false; os.nuked = false; }
+function desk() { clearWorld(); music.stop(); dmg.clear(); buildDesk(pc, openApp, () => popup({ t: '시스템 종료', ic: 'warn', m: pick(['지금은 끌 수 없습니다. 쳇바퀴가 아직 돌고 있습니다.', '종료하려면 업데이트를 설치해야 합니다. 업데이트하려면 종료해야 합니다.']), b: ['그럼 어떡해요', '망치 가져올게요'] })); ham.reset(); told = new Set(); popT = 4; told90 = false; os.nuked = false; }
 function newPC(n) { sfx.off(); select(null); pc = n; gags.save.pc = PCS.indexOf(n); gags.reset(); $('#won').textContent = '0원'; gags.got('newpc'); bootText(pc, '', () => setTimeout(() => { $('#boot').hidden = true; desk(); sfx.boot(); select(WEAPONS[0]); ham.say('newpc', true); setTimeout(bossWin, 1600); }, 500)); }
 function start() { audio.start(); audio.set(!gags.save.mute); $('#bSound').textContent = audio.on ? '소리 켬' : '소리 끔'; $('#boot').hidden = true; started = true; sfx.boot(); select(WEAPONS[0]); ham.say(keep.back ? 'again' : 'start', true); setTimeout(bossWin, 1100); setTimeout(() => gags.toast(keep.back ? '<span><b>지난번에 부순 그대로예요</b><small>새 컴퓨터는 영수증에서 받을 수 있어요</small></span>' : matchMedia('(pointer:coarse)').matches ? '<span><b>아무 데나 부수세요</b><small>커서를 고르면 부서진 채로 쓸 수 있어요</small></span>' : os.real ? '<span><b>보이는 것만 부서져요</b><small>오른쪽 클릭: 부서진 채로 진짜 컴퓨터 쓰기 · Ctrl+Shift+X: 끝내기</small></span>' : '<span><b>아무 데나 부수세요</b><small>오른쪽 클릭: 커서로 바꿔 부서진 컴퓨터 쓰기</small></span>', 5200), 900); }
 // 켜자마자 부장님 메시지. 첫 타격이 빈 배경이 아니라 창에 꽂히게 한다.
