@@ -157,6 +157,9 @@ const label = (t, cls = '') => { actL.textContent = t; act.className = cls; };
 const toast = t => { $('toast').textContent = t || ''; show('toast', !!t); };
 const hideAll = () => ['title', 'memo', 'report', 'result', 'album', 'viewer', 'credits', 'hud', 'order', 'act', 'duo', 'heckle', 'toast'].forEach(i => show(i, false));
 function newJumper(c) { S.j?.dispose(); clearProps(); S.j = new Jumper(c); S.photo = null; S.fade = 1; S.ts = 1; hand.traverse(o => { if (o.material?.userData.glove) o.material.color.set('#ffffff'); }); say = null; bub.hidden = true; S.handT = 0; }
+// 가로 화면에서는 다음 손님이 뒤에서 기다린다
+let waiter = null;
+function setWaiter(c) { if (waiter) { scene.remove(waiter.root); waiter.dispose(); waiter = null; } if (!c || W < H) return; waiter = new Person(c.look); waiter.root.position.set(3.1, 0, -.35); waiter.root.rotation.y = YAW; scene.add(waiter.root); }
 function lives() { $('lives').innerHTML = [0, 1, 2].map(i => `<i class="${i < 3 - S.lives ? 'x' : ''}"></i>`).join(''); }
 
 function goTitle() { 
@@ -164,7 +167,7 @@ function goTitle() {
   $('go').textContent = save.cleared ? '다시 출근하기' : save.day ? `${save.day + 1}일차 출근` : '출근하기';
   const ok = save.day >= 2 || save.cleared; $('endless').disabled = !ok; $('endless').textContent = ok ? (save.best ? `무한 근무 ${save.best}명` : '무한 근무') : '무한 근무 (3일차부터)';
   $('cnt').textContent = `${Object.keys(save.pics).length}/${CUSTOMERS.length + 1}`;
-  newJumper(rng.pick(CUSTOMERS.filter(c => !['mute', 'ghost', 'robot'].includes(c.id)))); S.queue = []; S.wait = 1; S.speed = 1; Music.level(.5);
+  newJumper(rng.pick(CUSTOMERS.filter(c => !['mute', 'ghost', 'robot'].includes(c.id)))); S.queue = []; S.wait = 1; S.speed = 1; setWaiter(null); Music.level(.5);
 }
 function startDay(d) {
   S.mode = 'day'; S.day = d; S.list = DAYS[d].who.map(id => byId[id]); S.i = 0; S.lives = 3; S.stars = []; S.got = []; hideAll(); setPlace(DAYS[d].place);
@@ -182,7 +185,7 @@ function next() {
   if (S.mode === 'day') { c = S.list[S.i]; S.lv = Math.min(4, Math.floor(S.day * .55 + S.i * .25)); S.speed = 1 + S.day * .05; S.limit = 1.25 - S.day * .05; $('where').textContent = `${S.day + 1}일차 ${S.i + 1}/${S.list.length}`; }
   else { if (S.i % 5 === 0) { let p; do p = rng.pick(DAYS).place; while (p === place.id); setPlace(p); } if (!S.bag.length) S.bag = rng.shuffle(CUSTOMERS).filter(x => x.id !== S.last); c = S.bag.pop(); S.last = c.id; S.lv = Math.min(4, 1 + Math.floor(S.i / 5)); S.speed = Math.min(1.7, 1 + S.i * .025); S.limit = Math.max(.6, 1.1 - S.i * .02); $('where').textContent = `${S.i}명 밀었음`; }
   if (S.mode === 'vs') { S.lv = rng.int(1, 3); S.speed = 1.1; S.limit = 1.6; $('where').textContent = `빨강 ${S.score[0]} : ${S.score[1]} 파랑`; }
-  lives(); show('lives', S.mode !== 'vs'); newJumper(c); S.heck = (S.mode === 'day' && S.day >= 3 || S.mode === 'endless' && S.i >= 5) && rng.f() < .5 ? rng.range(.5, 2.4) : 0; S.tut = S.mode === 'day' && S.day === 0 && S.i === 0 && !save.seen; if (S.tut) S.limit = 4;
+  lives(); show('lives', S.mode !== 'vs'); newJumper(c); S.heck = (S.mode === 'day' && S.day >= 3 || S.mode === 'endless' && S.i >= 5) && rng.f() < .5 ? rng.range(.5, 2.4) : 0; setWaiter(S.mode === 'day' ? S.list[S.i + 1] : rng.pick(CUSTOMERS.filter(x => x !== c))); S.tut = S.mode === 'day' && S.day === 0 && S.i === 0 && !save.seen; if (S.tut) S.limit = 4;
   $('who').textContent = `${c.name}, ${c.tag}`; $('sig').textContent = c.rule[0]; $('how').textContent = c.rule[1]; show('order'); show(S.mode === 'vs' ? 'duo' : 'act'); label('기다려', 'wait'); S.phase = 'enter'; S.t = 0; S.sigAt = 0; Music.level(.14);
 }
 function beginTalk() {
@@ -256,7 +259,7 @@ function endlessEnd() {
 // ───── 마지막: 내 차례 ─────
 const EXCUSES = ['잠깐만요, 신발 끈', '줄 확인했어요?', '번… 번데기!', '저 직원인데요?', '셋 하면 뛸게요'];
 function startEnding() {
-  S.mode = 'ending'; hideAll(); newJumper(ME); S.k = 0; S.phase = 'enter'; S.t = 0; S.speed = 1; show('order'); $('who').textContent = '사장님이 어깨를 두드립니다'; $('sig').textContent = '이제 네 차례야'; $('how').textContent = ''; show('act'); label('기다려', 'wait'); S.sigAt = 0; Music.level(.1);
+  S.mode = 'ending'; hideAll(); setWaiter(null); newJumper(ME); S.k = 0; S.phase = 'enter'; S.t = 0; S.speed = 1; show('order'); $('who').textContent = '사장님이 어깨를 두드립니다'; $('sig').textContent = '이제 네 차례야'; $('how').textContent = ''; show('act'); label('기다려', 'wait'); S.sigAt = 0; Music.level(.1);
 }
 function endingTap() {
   if (say && !say.done) return; if (S.k < EXCUSES.length) { startBeat({ t: EXCUSES[S.k++] }); S.wait = S.k === EXCUSES.length ? 1 : 1e9; }
@@ -304,7 +307,8 @@ function brag() {
   const pics = S.got.slice(-3); Promise.all(pics.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = u; }))).then(im => { im.forEach((m, i) => { g.save(); g.translate(132 + i * 228, 560); g.rotate([-.06, .04, -.03][i]); g.fillStyle = '#fff'; g.fillRect(-112, -122, 224, 250); g.drawImage(m, -102, -112, 204, 204); g.restore(); }); g.fillStyle = '#1d1712'; g.fillRect(0, 740, 720, 120); g.fillStyle = '#ffc800'; g.font = '50px "Black Han Sans"'; g.fillText('아직 밀지 마세요!', 40, 802); g.fillStyle = '#fff'; g.font = '25px "Do Hyeon"'; g.fillText('dongbacterium.github.io/fun_game/bungee2', 40, 840); show('viewer'); });
 }
 click('brag', brag);
-let installer; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; show('inst'); }); click('inst', () => { installer?.prompt(); show('inst', false); });
+let installer; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; show('inst'); }); click('inst', () => { if (installer) { installer.prompt(); show('inst', false); } else { toast('공유 버튼을 누르고 홈 화면에 추가를 고르세요'); setTimeout(() => S.mode === 'title' && toast(''), 5000); } });
+if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) show('inst');
 click('vClose', () => show('viewer', false));
 click('vSave', () => $('vc').toBlob(async b => { const f = new File([b], `bungee-${viewing.id}.png`, { type: 'image/png' }); if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }));
 
@@ -338,6 +342,7 @@ function step(raw) {
     if (S.mode === 'title') bub.style.visibility = W / H < 1 ? 'hidden' : ''; else bub.style.visibility = '';
     const r0 = j.p; v1.set(j.x, j.y + .12, .1); const d = v1.distanceTo(ANCHOR); rope.visible = j.state !== 'leave' && j.x < 1.2; if (rope.visible) drawRope(v1, Math.max(0, (12.5 - d)) * (j.state === 'fall' ? .42 * Math.min(1, j.ft * 2) : .03));
   } else rope.visible = false;
+  if (waiter) { waiter.pose = !$('heckle').hidden ? 'wave' : 'idle'; waiter.mood = !$('heckle').hidden ? 'angry' : 'nervous'; waiter.shake = .3; waiter.mouth = !$('heckle').hidden && time * 8 % 2 < 1 ? 1 : 0; waiter.update(raw); }
   // 떨어져 나간 소품: 처음엔 손님 곁에 떠 있다가 뒤로 처진다
   for (const p of props) { p.t += dt; const keep = Math.max(0, 1 - Math.max(0, p.t - .45) * 2); p.o.position.x += (p.v.x + p.j.vx * keep) * dt; p.o.position.y += (p.v.y + p.j.vy * keep) * dt; p.o.position.z += p.v.z * dt; p.o.rotation.x += p.w.x * dt; p.o.rotation.y += p.w.y * dt; p.o.rotation.z += p.w.z * dt; }
   // 손
