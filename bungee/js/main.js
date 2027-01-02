@@ -70,7 +70,7 @@ function hud() {
   const t = $('ticket'); t.innerHTML = `<b>${FOODS[lv.food].name}</b>` + (lv.lab ? '<div>아무 소스나 찍어 봐!</div>' : lv.dips.map((d, i) => `<div class="${i < sim.dip ? 'done' : i > sim.dip ? 'next' : ''}"><i style="--c:${hex(SAUCES[d.s].color)};--p:${d.p}%"></i>${SAUCES[d.s].name} ${d.p === 100 ? '푹' : d.p + '%'}</div>`).join(''));
   $('strands').style.setProperty('--n', hex(NOODLES[lv.noodle || 'ramen'].color)); $('strands').innerHTML = [0, 1, 2].map(i => `<i class="${i < sim.strands ? '' : 'off'}"></i>`).join('');
   $('seeds').textContent = lv.seeds?.length ? `깨 ${sim.got}/${lv.seeds.length}` : '';
-  $('score').textContent = mode === 'endless' ? `${run.score}점 · 목숨 ${run.life}` : mode === 'daily' ? `${run.n + 1}/5 · ${run.score}점` : '';
+  $('score').textContent = mode === 'endless' ? `${run.score}점 · 목숨 ${run.life}` : mode === 'bet' ? `${run.n + 1}번 선수` : mode === 'daily' ? `${run.n + 1}/5 · ${run.score}점` : '';
 }
 function say(text, ms = 1800) { const b = $('bubble'); clearTimeout(say.t); if (!text) return b.classList.remove('on'); b.textContent = text; b.classList.add('on'); say.t = setTimeout(() => b.classList.remove('on'), ms); }
 function pop(text, col = '#fff') { const p = $('pop'); p.textContent = text; p.style.color = col; p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }
@@ -92,6 +92,17 @@ function dailyNext(st, title, text) {
   const old = save.daily.d === run.day ? save.daily.s : 0, best = Math.max(old, run.score); save.daily = { d: run.day, s: best }; store(); const marks = run.marks.map(m => ['💥', '🥉', '🥈', '🥇'][m]).join(''), md = `${Math.floor(run.day / 100) % 100}월 ${run.day % 100}일`;
   result({ stars: null, title: `${run.score}점`, text: `${md} 주문 ${marks}`, sub: old ? `오늘 최고 ${best}점` : '내일은 다른 주문이 나와요', go: '한 번 더', goFn: startDaily, altT: '자랑하기', altFn: async () => { const t = `찍먹 번지 ${md} ${marks} ${run.score}점`; try { await navigator.clipboard.writeText(t + (location.hostname.endsWith('github.io') ? ' ' + location.href.split('#')[0] : '')); $('r-alt').textContent = '복사됨!'; } catch { $('r-sub').textContent = t; } } });
 }
+// 설거지 내기: 폰 하나로 돌아가며 한 번씩. 막판에 그림자가 사라져서 감으로 떼야 한다
+function openBet() { $('s-title').textContent = '설거지 내기'; $('s-body').innerHTML = '<div class="bet"><p>폰을 돌려 가며 한 번씩 뛰어요. 주문에서 가장 멀리 찍은 사람이 설거지! 막판에는 그림자가 사라지니 감으로 떼세요.</p>' + [2, 3, 4].map(n => `<button data-bet="${n}">${n}명</button>`).join('') + '</div>'; show('sheet'); }
+function startBet(n) { const l = makeEndless(1, Math.random); run = { score: 0, n: 0, total: n, res: [], lv: { ...l, c: Math.random() * 7 | 0, H: 34, hz: [], time: 0, noodle: pick(['ramen', 'jjol', 'udon']) } }; mode = 'bet'; nextBet(); }
+function nextBet() { lv = run.lv; A.setTune(lv.c); buildStage(lv); show('play'); pan = 1; say(`${run.n + 1}번 선수 차례!`, 2200); $('tip').textContent = `${run.n + 1}번 선수, 준비되면 꾹 눌러요`; }
+function betNext(got) {
+  const want = lv.dips[0].p, err = got == null ? 999 : Math.abs(got - want), me = ++run.n; run.res.push({ me, got, err });
+  const line = r => `${r.me}번 선수: ${r.got == null ? '그릇에도 못 들어감' : `${r.got}% (${r.err ? r.err + '% 차이' : '정확!'})`}`;
+  if (run.n < run.total) return result({ stars: null, title: got == null ? '그릇 밖!' : `${got}%`, text: `주문은 ${want}%. ${err <= 5 ? '이건 이기기 힘들다!' : err <= 20 ? '나쁘지 않은데?' : '고무장갑 준비하세요.'}`, sub: '다음 사람에게 폰을 넘겨 주세요', go: `${run.n + 1}번 선수 뛰기`, goFn: nextBet });
+  const rank = [...run.res].sort((a, b) => a.err - b.err), worst = rank.filter(r => r.err === rank.at(-1).err), all = worst.length === run.total; guest.mood = 'happy'; guest.tint = null;
+  result({ stars: null, title: all ? '무승부! 다 같이 설거지' : `${worst.map(r => r.me).join(', ')}번 선수 설거지 당첨!`, text: `주문은 ${SAUCES[lv.dips[0].s].name} ${want}%`, sub: rank.map(line).join('\n'), go: '한 판 더', goFn: () => startBet(run.total) });
+}
 function startLab(f) {
   mode = 'lab'; const un = SKEYS.filter(s => !save.dex[f + s]), pool = [...un.sort(() => Math.random() - 0.5), ...SKEYS.filter(s => save.dex[f + s]).sort(() => Math.random() - 0.5)].slice(0, 3);
   A.setTune(3); buildStage({ c: FKEYS.indexOf(f) % 5, food: f, guest: pick(Object.keys(GUESTS).slice(0, 7)), H: 30, lab: true, dips: [{ free: true }], bowls: pool.map((s, i) => ({ s, x: (i - 1) * 4 })), seeds: [] }); show('play'); pan = 1; say(pick(FOODS[f].scare), 2000);
@@ -111,6 +122,7 @@ function served() {
   const pct = rs.map(r => `${SAUCES[r.sauce].name} ${Math.round(Math.min(r.coat, 1.34) * 100)}%`).join(', '), note = (fresh ? '맛 도감에 새로 적었어요. ' : '');
   guest.tint = last.tag === 'toosalty' ? 0xff4a2a : last.tag === 'toobland' ? 0xe8ecf2 : line[0] === '0' ? 0x86c65a : null;
   guest.mood = st >= 2 ? 'happy' : st === 1 ? 'meh' : 'bad';
+  if (mode === 'bet') { store(); A.sfx.good(st); return betNext(Math.round(last.coat * 100)); }
   if (mode === 'lab') { guest.mood = line[0] === '2' ? 'happy' : line[0] === '1' ? 'meh' : 'bad'; A.sfx.good(+line[0]); save.seeds += sim.got; store(); const left = SKEYS.filter(s => !save.dex[lv.food + s]).length; result({ stars: null, title: ['괴식!', '의외로 괜찮다!', '이게 정석!'][+line[0]], text: line.slice(1), sub: `${FOODS[lv.food].name} + ${SAUCES[last.sauce].name}. ` + (left ? `${FOODS[lv.food].name} 궁합 ${left}개 남음` : `${FOODS[lv.food].name} 궁합을 다 모았다!`), go: left ? '또 찍어 보기' : '다른 음식', goFn: () => left ? startLab(lv.food) : startLab(FKEYS[(FKEYS.indexOf(lv.food) + 1) % FKEYS.length]), altT: '도감', altFn: openDex }); return; }
   if (st > 0) {
     A.sfx.good(st); save.seeds += sim.got; const head = pick(REACT[['', last.err < 0 ? 'bland' : 'salty', 'good', 'perfect'][st]]);
@@ -123,6 +135,7 @@ function served() {
 }
 function lose(title, text, sub = '') {
   guest.mood = 'bad'; A.sfx.bad();
+  if (mode === 'bet') return betNext(null);
   if (mode === 'daily') return dailyNext(0, title, text);
   if (mode === 'endless') { run.life--; run.combo = 0; run.n++; if (run.life <= 0) { const rec = run.score >= save.best && run.score > 0; result({ stars: null, title: rec ? '최고 기록!' : '장사 끝', text: `손님 ${run.n}명, ${run.score}점`, sub: `${title} ${text}`, go: '다시 장사', goFn: startEndless }); store(); return; } result({ stars: null, title, text, sub: `목숨 ${run.life}개 남음`, go: '다음 손님', goFn: nextEndless, altT: '그만' }); return; }
   if (mode === 'lab') { result({ stars: null, title, text, sub, go: '다시 뛰기', goFn: () => startLab(lv.food) }); return; }
@@ -147,7 +160,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys.delete(e.code); if (['Space', 'Enter', 'ArrowDown'].includes(e.code)) up(); });
 const on = (id, f) => $(id).addEventListener('click', e => { A.initAudio(); A.sfx.click(); e.currentTarget.blur(); f(); });
-on('go', () => startOrder(nextOrder())); on('b-endless', startEndless); on('b-daily', startDaily); on('b-hat', openHats); on('b-course', openCourse); on('b-dex', openDex); on('pause', toTitle); on('s-close', toTitle);
+on('go', () => startOrder(nextOrder())); on('b-endless', startEndless); on('b-daily', startDaily); on('b-hat', openHats); on('b-bet', openBet); on('b-course', openCourse); on('b-dex', openDex); on('pause', toTitle); on('s-close', toTitle);
 on('b-snd', () => { save.mute = !save.mute; A.setMuted(save.mute); store(); titleText(); }); on('r-go', () => { if (performance.now() - shownAt > 250) primary?.(); }); on('r-alt', () => alt?.());
 
 // ---------- 코스와 도감 ----------
@@ -166,7 +179,7 @@ function openHats(msg) {
   $('s-body').innerHTML = `<p class="look">${typeof msg === 'string' ? msg : '번지하면서 모은 깨로 살 수 있어요. 모든 음식이 쓰고 뛰어요.'}</p><div class="hats">` + HATS.map((h, i) => { const own = !h.cost || save.hats[h.k], on = (save.hat || '') === h.k; return `<button data-hat="${i}" class="${on ? 'on' : !own && save.seeds < h.cost ? 'poor' : ''}">${h.name}<small>${on ? '착용 중' : own ? '쓰기' : `깨 ${h.cost}`}</small></button>`; }).join('') + '</div>'; show('sheet');
 }
 function wear(i) { const h = HATS[i]; if (h.cost && !save.hats[h.k]) { if (save.seeds < h.cost) return openHats(`깨가 ${h.cost - save.seeds}개 모자라요.`); save.seeds -= h.cost; save.hats[h.k] = 1; A.sfx.good(3); } save.hat = h.k; store(); openHats(h.k ? `${h.name} 착용! 첫 화면에서 볼 수 있어요.` : '가볍게 뛰기로 했다.'); }
-$('s-body').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; A.sfx.click(); if (b.dataset.i) startOrder(+b.dataset.i); if (b.dataset.hat) wear(+b.dataset.hat); if (b.dataset.lab) startLab(b.dataset.lab); if (b.dataset.d) { const [f, s] = b.dataset.d.split(','), l = tasteLine(f, s); $('dex-say').textContent = `${FOODS[f].name} + ${SAUCES[s].name} (${['괴식', '의외', '정석'][+l[0]]}): ${l.slice(1)}`; } });
+$('s-body').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; A.sfx.click(); if (b.dataset.i) startOrder(+b.dataset.i); if (b.dataset.bet) startBet(+b.dataset.bet); if (b.dataset.hat) wear(+b.dataset.hat); if (b.dataset.lab) startLab(b.dataset.lab); if (b.dataset.d) { const [f, s] = b.dataset.d.split(','), l = tasteLine(f, s); $('dex-say').textContent = `${FOODS[f].name} + ${SAUCES[s].name} (${['괴식', '의외', '정석'][+l[0]]}): ${l.slice(1)}`; } });
 
 // ---------- 사건 ----------
 const buzz = v => { try { navigator.vibrate?.(v); } catch {} };
@@ -181,7 +194,7 @@ function events() {
     if (e.type === 'thud') { A.sfx.thud(); shakeBy(0.5); }
     if (e.type === 'seed') { A.sfx.seed(sim.got); hud(); stage.seeds[sim.seeds.findIndex(s => s.x === e.x && s.y === e.y)].visible = false; burst(e.x, e.y, 0, 0xffe28a, 5, 3, 3); }
     if (e.type === 'dipped') { paint(); if (e.coat > 0.95) say(pick(['꼬르륵…', '앞이 안 보여!', '완전 잠수!']), 900); else if (e.stars) say(pick(['어푸!', '앗 차거!', '딱 좋은 온도네.', '발만 담갔어.']), 900); if (sim.state !== 'done') { A.sfx.ping(); pop(e.stars === 3 ? '완벽!' : e.stars === 2 ? '좋아!' : '아슬!', '#ffe14d'); hud(); } }
-    if (e.type === 'served') { slurp = { t: 0, x: sim.x, y: sim.y, bit: false }; A.sfx.slurp(); if (lv.dips.length === 1 && sim.stars() === 3 && !lv.lab) pop('완벽!', '#ffe14d'); }
+    if (e.type === 'served') { slurp = { t: 0, x: sim.x, y: sim.y, bit: false }; A.sfx.slurp(); if (lv.dips.length === 1 && sim.stars() === 3 && !lv.lab && mode !== 'bet') pop('완벽!', '#ffe14d'); }
     if (e.type === 'fail') { A.hush(); dead = { why: e.why, t: 0, x: sim.x, y: sim.y }; pop(FAILS[e.why][0], '#ffb0a0'); shakeBy(0.6); ({ splat: A.sfx.splat, fly: A.sfx.fly, pour: A.sfx.pour, bite: A.sfx.bite }[e.why] || A.sfx.bad)(); if (e.why === 'splat') burst(sim.x, 0.3, 0, 0xf0c070, 16, 6, 5); if (e.why === 'pour') burst(sim.x, sim.y + 2, 0, 0xe8821a, 22, 5, 5); }
   }
 }
@@ -193,7 +206,7 @@ function frame(dt) {
   if (screen === 'play' && !dead && !slurp) {
     if (keys.size) { const d = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0); sim.steer(sim.tx + d * dt * 11); }
     if (sim.state === 'fall') ghost = sim.predict();
-    const near = ghost && ghost.y < SURF + 3.5, slow = mode === 'endless' ? 0.28 + Math.min(0.14, run.n * 0.007) : COURSES[lv.c].slow; ts += ((near ? slow : 1) - ts) * (1 - Math.exp(-dt * 14));
+    const near = ghost && ghost.y < SURF + 3.5, slow = mode === 'bet' ? 0.45 : mode === 'endless' ? 0.28 + Math.min(0.14, run.n * 0.007) : COURSES[lv.c].slow; ts += ((near ? slow : 1) - ts) * (1 - Math.exp(-dt * 14));
     acc += dt * ts; while (acc >= DT) { acc -= DT; sim.step(); if (sim.state === 'done') break; }
     if (sim.inBowl >= 0) paint(); if (lv.time && sim.state !== 'done') { if (sim.diveTime > 0) runT += dt; if (runT > lv.time) sim.fail('time'); }
     events(); if (sim.state === 'hang' && sim.strands && sim.idle > 0.9 && sim.inBowl < 0) $('tip').textContent = '다시 누르면 더 내려가요';
@@ -219,7 +232,7 @@ function frame(dt) {
   if (f.hat?.cape) { const p = f.hat.cape.geometry.attributes.position, lift = falling ? 1.5 : 0.25; for (let i = 0; i < p.count; i++) { const u = -Math.min(0, p.getY(i)) / 1.9; p.setZ(i, -u * 0.3 + Math.sin(clock * (falling ? 22 : 4) + u * 5 + p.getX(i)) * 0.16 * u); } p.needsUpdate = true; f.hat.rotation.x += ((falling ? lift + 0.9 : lift) - f.hat.rotation.x) * Math.min(1, dt * 8); }
   f.U.tm.value = clock; f.U.goal.value = lv.lab || slurp || dead || screen === 'title' ? -1 : want().p / 100 * FH; f.update();
   // 유령: 지금 떼면 내려갈 자리
-  ghostOk = false; f.ghost.visible = !!ghost && ghost.y < top - 4; if (f.ghost.visible) { f.ghost.position.set(ghost.x, ghost.y, 0); const w = want(), ok = ghost.b >= 0 && (w.free ? ghost.coat > 0.1 && ghost.coat < 1.2 : lv.bowls[ghost.b].s === w.s && Math.abs(ghost.coat - w.p / 100) < 0.15); ghostOk = ok; f.ghost.mat.color.set(ok ? 0x2fff74 : 0xffffff); f.ghost.mat.opacity = ok ? 0.75 : 0.42; }
+  ghostOk = false; f.ghost.visible = !!ghost && ghost.y < top - 4 && !(mode === 'bet' && ghost.y < SURF + 4); if (f.ghost.visible) { f.ghost.position.set(ghost.x, ghost.y, 0); const w = want(), ok = ghost.b >= 0 && (w.free ? ghost.coat > 0.1 && ghost.coat < 1.2 : lv.bowls[ghost.b].s === w.s && Math.abs(ghost.coat - w.p / 100) < 0.15); ghostOk = ok; f.ghost.mat.color.set(ok ? 0x2fff74 : 0xffffff); f.ghost.mat.opacity = ok ? 0.75 : 0.42; }
   nowTag.visible = ghostOk && mode !== 'endless' && lv.c < 2; if (nowTag.visible) nowTag.position.set(ghost.x, SURF + 2.6, 2);
   // 그릇
   stage.bowls.forEach((o, i) => { const b = lv.bowls[i], w = want(), mine = !lv.lab && b.s === w.s; o.g.position.x = bowlX(b, sim.bt); o.mk.visible = mine && !dead && !slurp; o.mk.position.y = Math.max(FLOOR, SURF - (w.p || 0) / 100 * FH); o.arrow.visible = mine && lv.c < 4 && !dead && !slurp && sim.y > 9; o.arrow.position.y = SURF + 2.3 + Math.sin(clock * 6) * 0.35; o.arrow.rotation.y = clock * 2; o.ripple *= Math.exp(-dt * 2.5); o.top.position.y = SURF + Math.sin(clock * 22) * 0.12 * o.ripple; });
@@ -258,6 +271,6 @@ function tick(ms) { const dt = Math.min(0.05, (ms - lastT) / 1000 || 0.016); if 
 A.setMuted(save.mute);
 const boot = () => { toTitle(); $('load').remove(); if (!manual) requestAnimationFrame(tick); };
 Promise.race([document.fonts ? document.fonts.load('40px Jua', '간장떼') : 0, new Promise(r => setTimeout(r, 1500))]).then(boot, boot);
-if (manual) window.G = { frame, startOrder, startLab, startEndless, down, up, openDex, openCourse, openHats, startDaily, wear, toTitle, served, SAUCES, get sim() { return sim; }, get screen() { return screen; }, get lv() { return lv; }, get ok() { return ghostOk; }, go: () => primary(), A, save, R, scene, cam, T, get food() { return food; }, get guest() { return guest; } };
+if (manual) window.G = { frame, startOrder, startLab, startEndless, down, up, openDex, openCourse, openHats, startDaily, startBet, openBet, wear, toTitle, served, SAUCES, get sim() { return sim; }, get screen() { return screen; }, get lv() { return lv; }, get ok() { return ghostOk; }, go: () => primary(), A, save, R, scene, cam, T, get food() { return food; }, get guest() { return guest; } };
 let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('b-inst').hidden = false; }); on('b-inst', async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('b-inst').hidden = true; });
 if ('serviceWorker' in navigator && self === top && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

@@ -40,7 +40,7 @@ body[data-screen=result] #result{display:flex}
 #result{align-items:flex-end;justify-content:center;padding:16px 12px calc(var(--b) + 16px);pointer-events:none}
 .card{pointer-events:auto;background:#fff;border-radius:28px;padding:20px 20px 22px;width:min(100%,460px);text-align:center;animation:up .28s cubic-bezier(.3,1.4,.6,1) both}@keyframes up{from{transform:translateY(60%);opacity:0}}
 #stars{display:flex;justify-content:center;gap:6px}#stars svg{width:52px;height:52px}#stars svg:nth-child(2){transform:translateY(-8px) scale(1.15)}
-h2{margin:4px 0 2px;font-weight:400;font-size:30px;line-height:1.15}.card p{margin:4px 0;font-size:18px;text-wrap:balance}#r-sub{opacity:.75;font-size:16px}#r-sub:empty{display:none}
+h2{margin:4px 0 2px;font-weight:400;font-size:30px;line-height:1.15}.card p{margin:4px 0;font-size:18px;text-wrap:balance}#r-sub{white-space:pre-line;opacity:.75;font-size:16px}#r-sub:empty{display:none}
 .card .row{margin-top:14px;flex-wrap:nowrap}#r-go{flex:1}#r-alt{min-height:64px;background:#f1e9e2}
 #sheet{background:#fff6dc;flex-direction:column}body[data-screen=sheet] #sheet{display:flex}
 #sheet header{display:flex;justify-content:space-between;align-items:center;padding:calc(var(--t) + 12px) 16px 12px;background:var(--yel)}#s-close{width:48px;padding:0;display:grid;place-items:center}
@@ -50,6 +50,7 @@ h2{margin:4px 0 2px;font-weight:400;font-size:30px;line-height:1.15}.card p{marg
 #dex-say{position:sticky;top:-16px;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:12px;min-height:76px;z-index:2;font-size:18px}
 .dex h3{margin:14px 0 6px;font-weight:400;font-size:20px;display:flex;justify-content:space-between;align-items:center}.dex h3 button{min-height:44px;padding:4px 14px;font-size:16px}
 .cells{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.cells button{aspect-ratio:1;min-height:0;padding:0;border-radius:10px;box-shadow:inset 0 0 0 3px #0002;background:var(--c);font-size:0}.cells button.no{background:#e9dcb8;font-size:17px;color:#8d7b4d}
+.bet{display:grid;gap:14px;max-width:420px;margin:0 auto}.bet button{min-height:76px;font-size:24px}.bet p{margin:0;font-size:19px}
 .hats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.hats button{min-height:84px;padding:8px 4px;line-height:1.25}.hats small{display:block;font-size:15px;color:#97560a}.hats .on{background:var(--red);color:#fff}.hats .on small{color:#fff}.hats .poor{opacity:.55}
 .look{min-height:52px;margin:0 0 12px;font-size:19px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#ffb338;font-size:26px}
