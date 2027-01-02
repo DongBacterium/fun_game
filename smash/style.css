@@ -212,3 +212,4 @@ body.real{background:none}
 .scrap{background:#fffdf6!important;color:#1b1713!important;list-style:none;padding:3px 8px!important;overflow:hidden;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
 @media(max-width:760px){#toasts{transform:translateX(-50%) scale(.78);transform-origin:50% 0;top:14px;width:max-content;max-width:120vw}#brand{display:none}.pickbox,.receipt,.book{max-height:calc(100dvh - 28px)}}
 .real #toasts{margin-top:var(--it,0)}
+@media(max-height:720px) and (min-width:761px){.receipt{padding:14px 20px 20px;font-size:13px;line-height:1.35}.receipt h2{font-size:25px}.receipt ul{margin:8px 0;padding:6px 0}.receipt li{padding:0}.receipt .c[style]{margin-top:6px!important}.receipt blockquote{margin:8px 0;padding:7px 12px}.receipt .rbtn{min-height:40px}}
