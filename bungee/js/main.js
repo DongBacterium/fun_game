@@ -8,13 +8,13 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- 저장 ----------
 const KEY = 'jjikmuk-bungee-v1';
-let save = { stars: {}, dex: {}, best: 0, seeds: 0, mute: false, hat: '', hats: {}, daily: {} };
+let save = { stars: {}, dex: {}, best: 0, seeds: 0, mute: false, hat: '', hats: {}, daily: {}, skip: {} };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
-const nextOrder = () => { const i = ORDERS.findIndex((_, i) => !save.stars[i]); return i < 0 ? 0 : i; };
+const nextOrder = () => { let i = ORDERS.findIndex((_, i) => !save.stars[i] && !save.skip[i]); if (i < 0) i = ORDERS.findIndex((_, i) => !save.stars[i]); return i < 0 ? 0 : i; };
 
 // ---------- 화면 ----------
-const R = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+let R; try { R = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('load').textContent = '이 브라우저에서는 3D 화면을 켤 수 없어요. 크롬이나 사파리 최신 버전으로 열어 주세요.'; throw e; }
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, 0.5, 160);
 { // 소스가 반짝이도록 간단한 조명 방을 환경맵으로
@@ -111,7 +111,7 @@ function toTitle() { A.hush(); mode = 'course'; idx = nextOrder(); A.setTune(ORD
 let footTop = 600; function titleText() { requestAnimationFrame(() => { const r = document.querySelector('.foot').getBoundingClientRect(); if (r.top) footTop = r.top; document.body.style.setProperty('--say', `${Hh - footTop + 40 + 2.8 * Hh / (2 * dist * 0.72 * Math.tan(25 * Math.PI / 180))}px`); }); const done = Object.keys(save.stars).length; $('go').innerHTML = done >= ORDERS.length ? '처음부터 다시<small>찍먹의 왕, 돌아오다</small>' : `${done ? '이어서' : ''} 뛰어내리기<small>${COURSES[ORDERS[idx].c].name} ${idx % 5 + 1}번째 주문</small>`; $('b-snd').textContent = save.mute ? '소리 켜기' : '소리 끄기'; $('b-endless').textContent = save.best ? `끝없는 주문 ${save.best}점` : '끝없는 주문'; $('b-daily').textContent = save.daily.d === today() ? `오늘의 주문 ${save.daily.s}점` : '오늘의 주문'; }
 
 const STAR = on => `<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3 1.7 9.3l7.2-.9z" fill="${on ? '#ffc21f' : '#e6ddd3'}" stroke="${on ? '#b36a00' : '#cfc3b6'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
-let primary = null, alt = null, shownAt = 0;
+let fails = 0, failIdx = -1, primary = null, alt = null, shownAt = 0;
 function result({ stars, title, text, sub = '', go, goFn, altT = '메뉴', altFn = toTitle }) {
   $('stars').innerHTML = stars == null ? '' : [1, 2, 3].map(i => STAR(i <= stars)).join(''); $('r-title').textContent = title; $('r-text').textContent = text; $('r-sub').textContent = sub; $('r-go').textContent = go; $('r-alt').textContent = altT; primary = goFn; alt = altFn; shownAt = performance.now(); show('result');
 }
@@ -139,8 +139,9 @@ function lose(title, text, sub = '') {
   if (mode === 'daily') return dailyNext(0, title, text);
   if (mode === 'endless') { run.life--; run.combo = 0; run.n++; if (run.life <= 0) { const rec = run.score >= save.best && run.score > 0; result({ stars: null, title: rec ? '최고 기록!' : '장사 끝', text: `손님 ${run.n}명, ${run.score}점`, sub: `${title} ${text}`, go: '다시 장사', goFn: startEndless }); store(); return; } result({ stars: null, title, text, sub: `목숨 ${run.life}개 남음`, go: '다음 손님', goFn: nextEndless, altT: '그만' }); return; }
   if (mode === 'lab') { result({ stars: null, title, text, sub, go: '다시 뛰기', goFn: () => startLab(lv.food) }); return; }
+  fails = failIdx === idx ? fails + 1 : 1; failIdx = idx; const stuck = fails >= 3 && !save.stars[idx] && ORDERS[idx + 1]; // 세 번 막히면 건너뛸 수 있다
   const good = sim.results.filter(r => r.stars > 0), sd = good.length; // 이미 성공한 찍기는 남겨 준다
-  result({ stars: null, title, text, sub: sub || (sd ? '앞에서 찍은 건 그대로 남아 있어요' : ''), go: '다시 뛰기', goFn: () => { newSim(sd, good); guest.mood = 'wait'; guest.tint = null; show('play'); $('tip').textContent = lv.tip || ''; say(pick(FOODS[lv.food].scare), 1500); } });
+  result({ stars: null, title, text, sub: sub || (sd ? '앞에서 찍은 건 그대로 남아 있어요' : ''), go: '다시 뛰기', goFn: () => { newSim(sd, good); guest.mood = 'wait'; guest.tint = null; show('play'); $('tip').textContent = lv.tip || ''; say(pick(FOODS[lv.food].scare), 1500); }, ...(stuck ? { altT: '건너뛰기', altFn: () => { save.skip[idx] = 1; store(); startOrder(idx + 1); } } : {}) });
 }
 
 // ---------- 입력 ----------

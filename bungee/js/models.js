@@ -124,7 +124,7 @@ export function wearHat(f, key, k) { if (f.hat) { f.hat.removeFromParent(); f.ha
 export function label(text, { size = 64, bg = '#fff', fg = '#222', h = 0.9, font = 'Jua' } = {}) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), f = `${size}px ${font}, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; x.font = f;
   c.width = Math.ceil(x.measureText(text).width) + size; c.height = Math.ceil(size * 1.5); x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (bg) { x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, c.width, c.height, size * 0.4); x.fill(); } x.fillStyle = fg; x.fillText(text, c.width / 2, c.height * 0.54);
+  if (bg) { x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(0, 0, c.width, c.height, size * 0.4) : x.rect(0, 0, c.width, c.height); x.fill(); } x.fillStyle = fg; x.fillText(text, c.width / 2, c.height * 0.54);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(h * c.width / c.height, h, 1); s.renderOrder = 8; return s;
 }
 
